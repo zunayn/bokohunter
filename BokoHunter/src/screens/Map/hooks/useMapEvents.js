@@ -38,7 +38,9 @@ export function useMapEvents() {
           eventType: dbEvent.event_type || 'social',
           startTime: dbEvent.starts_at,
           attendees: attendeesList,
-          weight: calculatedWeight, 
+          weight: calculatedWeight,
+          radius: dbEvent.radius || 100,
+          pointsValue: dbEvent.points_value || 0,
         };
       });
 

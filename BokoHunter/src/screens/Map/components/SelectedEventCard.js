@@ -61,9 +61,9 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   if (!event) return null;
 
-  const EVENT_RADIUS_METERS = 100; // User must be within 100 meters to check in
+  const EVENT_RADIUS_METERS = event.radius;
 
-  const points = event.points_reward || 50; 
+  const points = event.pointsValue;
   // const attendees = event.attendeeCount || Math.floor(Math.random() * 20) + 1; // Mock number
   const attendeeCount = event.attendees ? event.attendees.length : 0;
   const imageUrl = event.image_url || 'https://images.unsplash.com/photo-1527891751199-702527060fce?auto=format&fit=crop&q=80&w=600';
@@ -126,7 +126,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
         />
 
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{event.type}</Text>
+          <Text style={styles.badgeText}>{event.eventType}</Text>
         </View>
 
         <TouchableOpacity style={styles.bookmarkButton} activeOpacity={0.7}>
