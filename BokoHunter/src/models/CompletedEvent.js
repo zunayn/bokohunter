@@ -6,6 +6,7 @@ import { createGlobalEvent } from './GlobalEvent';
 
 export const createCompletedEvent = (event, imageUri) => { // event is a GlobalEvent object
     return {
+        id: event.id,
         title: event.title,
         description: event.description,
         pointsEarned: event.pointsValue,
