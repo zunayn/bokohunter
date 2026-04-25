@@ -73,3 +73,9 @@ Code to Test: authWrapper utility, photoService, and SignUpScreen logic.
     Scenarios to Test:
         Verify that a successful auth.signUp triggers a subsequent profiles table insertion.
         Ensure serverError state is populated if TxState email validation fails.
+
+## Nojan Devkota
+
+Feature being unit-tested: Push Notification Pipeline (Expo push notifications, deep-link routing, and the persisted in-app notification feed)
+
+Code to Test: NotificationRouter.handleNotificationTap, notificationSetup.registerForPushNotificationsAsync, NotificationContext.addNotification (via NotificationProvider)
