@@ -79,3 +79,14 @@ Code to Test: authWrapper utility, photoService, and SignUpScreen logic.
 Feature being unit-tested: Push Notification Pipeline (Expo push notifications, deep-link routing, and the persisted in-app notification feed)
 
 Code to Test: NotificationRouter.handleNotificationTap, notificationSetup.registerForPushNotificationsAsync, NotificationContext.addNotification (via NotificationProvider)
+
+1. NotificationRouter.handleNotificationTap(response)
+
+    File Under Test: src/utils/NotificationRouter.js
+    Testing Focus: Strategy-pattern routing of notification tap events to the correct screen, including the safety fallback when an unknown type is received.
+    Fields Used: response.notification.request.content.data.type (String), response.notification.request.content.data.eventId (String), and any additional payload fields forwarded as params.
+    Return Objects: No direct return value — observable effect is a call to the mocked navigate(name, params) from NavigationRef. Assertions verify the screen name and params object passed in.
+    Scenarios to Test:
+        Routes type "GO_TO_MAP" with eventId "abc-123" to navigate("Map", { eventId: "abc-123" }).
+        Routes type "GO_TO_REWARDS" by forwarding the full data object as params to navigate("Rewards", data).
+        Falls back to navigate("Feed") and emits a console.warn when the type is unknown (e.g. "GO_TO_MARS").
