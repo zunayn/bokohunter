@@ -14,9 +14,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
   const [locationLoading, setLocationLoading] = useState(true);
   
   // Safely access CompletedEventContext - may be undefined if not wrapped in provider
-  const contextValue = CompletedEventContext ? useContext(CompletedEventContext) : null;
-  const completedEvents = contextValue?.completedEvents || [];
-  //const completedEvents = useContext(CompletedEventContext);
+  const { completedEvents } = useContext(CompletedEventContext) || { completedEvents: [] };
 
   // Print completed events for debugging
   //console.log('Completed Events from Context:', completedEvents);
