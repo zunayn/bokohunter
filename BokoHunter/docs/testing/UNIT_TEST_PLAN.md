@@ -73,3 +73,42 @@ Code to Test: authWrapper utility, photoService, and SignUpScreen logic.
     Scenarios to Test:
         Verify that a successful auth.signUp triggers a subsequent profiles table insertion.
         Ensure serverError state is populated if TxState email validation fails.
+
+## Nojan Devkota
+
+Feature being unit-tested: Push Notification Pipeline (Expo push notifications, deep-link routing, and the persisted in-app notification feed)
+
+Code to Test: NotificationRouter.handleNotificationTap, notificationSetup.registerForPushNotificationsAsync, NotificationContext.addNotification (via NotificationProvider)
+
+1. NotificationRouter.handleNotificationTap(response)
+
+    File Under Test: src/utils/NotificationRouter.js
+    Testing Focus: Strategy-pattern routing of notification tap events to the correct screen, including the safety fallback when an unknown type is received.
+    Fields Used: response.notification.request.content.data.type (String), response.notification.request.content.data.eventId (String), and any additional payload fields forwarded as params.
+    Return Objects: No direct return value — observable effect is a call to the mocked navigate(name, params) from NavigationRef. Assertions verify the screen name and params object passed in.
+    Scenarios to Test:
+        Routes type "GO_TO_MAP" with eventId "abc-123" to navigate("Map", { eventId: "abc-123" }).
+        Routes type "GO_TO_REWARDS" by forwarding the full data object as params to navigate("Rewards", data).
+        Falls back to navigate("Feed") and emits a console.warn when the type is unknown (e.g. "GO_TO_MARS").
+
+2. notificationSetup.registerForPushNotificationsAsync()
+
+    File Under Test: src/utils/notificationSetup.js
+    Testing Focus: Async setup that wraps Expo's push-token API; covers the success path and both error-throw branches (permission denial and missing EAS projectId).
+    Fields Used: Device.isDevice (Boolean), Constants.expoConfig.extra.eas.projectId (String), Notifications.getExpoPushTokenAsync({ projectId }) result.data (String).
+    Return Objects: A String resembling "ExponentPushToken[xxxxxxxxxxxx]" on success, or a thrown Error with a specific message on failure.
+    Scenarios to Test:
+        Success: device is physical, permissions granted, projectId present → resolves with the token string from getExpoPushTokenAsync.
+        Permission denied: checkPermissions resolves false → throws Error("Notification permission not granted").
+        Missing projectId: Constants.expoConfig.extra.eas.projectId is undefined → throws Error("Project ID missing in app.json").
+
+3. NotificationContext.addNotification (via NotificationProvider + useNotificationFeed)
+
+    File Under Test: src/context/NotificationContext.js
+    Testing Focus: Stateful React context that prepends incoming notifications, caps the feed at 20 items, and persists every change to AsyncStorage under the "@notification_feed" key.
+    Fields Used: title (String), body (String), data (Object). Internal item shape: { id: String, title: String, body: String, data: Object, receivedAt: ISO String }.
+    Return Objects: notifications array exposed through useNotificationFeed(); persisted serialized JSON written via AsyncStorage.setItem.
+    Scenarios to Test:
+        Prepend ordering: adding "A" then "B" yields notifications[0].title === "B" and notifications[1].title === "A".
+        Cap at 20: adding 25 items results in notifications.length === 20 with the most recent item at index 0 (oldest discarded).
+        Persistence: after addNotification runs, AsyncStorage.setItem is called with key "@notification_feed" and a JSON string whose parsed length matches the in-memory feed length.
