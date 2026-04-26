@@ -26,11 +26,14 @@ export async function createPhotoRecord(photoData) {
 
 
 export async function createPostRecord(postData) {
-  const { photo_id, title, description, tags } = postData;
+  const { photo_id, title, description, tags, user_id } = postData;
+
+  const row = { photo_id, title, description: description || null, tags: tags || [] };
+  if (user_id) row.user_id = user_id;
 
   const { data, error } = await supabase
     .from('posts')
-    .insert([{ photo_id, title, description: description || null, tags: tags || [] }])
+    .insert([row])
     .select()
     .single();
 
@@ -62,6 +65,7 @@ export async function submitPost(uri, metadata) {
 
   const postResult = await createPostRecord({
     photo_id: photoResult.data.id,
+    user_id: metadata.user_id,
     title: metadata.title,
     description: metadata.description,
     tags: metadata.tags,
@@ -81,7 +85,10 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
 
   const { data, error, count } = await supabase
     .from('posts')
-    .select('id, title, description, tags, created_at, photos(image_url, user_id)', { count: 'exact' })
+    .select(
+      'id, title, description, tags, created_at, user_id, profiles(username, display_name), photos(image_url, user_id)',
+      { count: 'exact' }
+    )
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -89,22 +96,8 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
     return { success: false, error: error.message };
   }
 
-  const userIds = [...new Set(data.map(p => p.photos?.user_id).filter(Boolean))];
-
-  let profileMap = {};
-  if (userIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, username, display_name')
-      .in('id', userIds);
-    if (profiles) {
-      profileMap = Object.fromEntries(profiles.map(p => [p.id, p]));
-    }
-  }
-
   const posts = data.map(post => {
-    const uid = post.photos?.user_id ?? null;
-    const profile = uid ? profileMap[uid] : null;
+    const uid = post.user_id ?? post.photos?.user_id ?? null;
     return {
       id: post.id,
       title: post.title,
@@ -112,8 +105,8 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
       tags: post.tags,
       imageUri: post.photos?.image_url,
       userId: uid,
-      username: profile?.username ?? null,
-      displayName: profile?.display_name ?? null,
+      username: post.profiles?.username ?? null,
+      displayName: post.profiles?.display_name ?? null,
       createdAt: post.created_at,
     };
   });
