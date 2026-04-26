@@ -6,6 +6,8 @@ import SnapchatTopBar from '../../components/SnapchatTopBar';
 import FeedCard from '../../components/FeedCard';
 import { colors } from '../../theme/colors';
 import { fetchPosts } from '../../services/photoService';
+import { fetchAcceptedFriends, fetchIncomingRequests } from '../../services/socialService';
+import { getUserId } from '../../utils/authWrapper';
 import { useRoute, useNavigation, useFocusEffect } from '@react-navigation/native';
 import styles from './FeedScreen.styles';
 
@@ -35,6 +37,12 @@ export default function FeedScreen() {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [friendUserIds, setFriendUserIds] = useState(new Set());
+  const [currentUserId, setCurrentUserId] = useState(null);
+
+  const markAsFriend = useCallback((uid) => {
+    setFriendUserIds(prev => new Set(prev).add(uid));
+  }, []);
 
   const loadPosts = useCallback(async (pageIndex = 0) => {
     const isFirstPage = pageIndex === 0;
@@ -56,6 +64,20 @@ export default function FeedScreen() {
   useFocusEffect(
     useCallback(() => {
       loadPosts(0);
+
+      (async () => {
+        const uid = await getUserId();
+        setCurrentUserId(uid);
+
+        const ids = new Set();
+        const [friends, incoming] = await Promise.all([
+          fetchAcceptedFriends(),
+          fetchIncomingRequests(),
+        ]);
+        if (friends.success) friends.data.forEach(f => ids.add(f.friendId));
+        if (incoming.success) incoming.data.forEach(r => ids.add(r.userId));
+        setFriendUserIds(ids);
+      })();
     }, [loadPosts])
   );
 
@@ -100,7 +122,14 @@ export default function FeedScreen() {
         data={posts} 
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => <FeedCard post={item} />}
+        renderItem={({ item }) => (
+          <FeedCard
+            post={item}
+            currentUserId={currentUserId}
+            isFriend={friendUserIds.has(item.userId)}
+            onFriendRequestSent={markAsFriend}
+          />
+        )}
         
         
         ListHeaderComponent={

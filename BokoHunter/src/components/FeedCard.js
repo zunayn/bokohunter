@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,17 +19,14 @@ import {
   addComment,
 } from '../services/postInteractionService';
 import { sendFriendRequest } from '../services/socialService';
-import { getUserId } from '../utils/authWrapper';
 
 const LIKE_RED = '#D94452';
 
-export default function FeedCard({ post }) {
+export default function FeedCard({ post, currentUserId, isFriend, onFriendRequestSent }) {
   const { imageUri, title, description, tags, studentName, userId, username, displayName } = post;
   const [aspectRatio, setAspectRatio] = useState(4 / 3);
   const [showComments, setShowComments] = useState(false);
-  const [requestSent, setRequestSent] = useState(false);
-  const currentUserId = useRef(null);
-  const [currentUserLoaded, setCurrentUserLoaded] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (imageUri) {
@@ -39,27 +36,17 @@ export default function FeedCard({ post }) {
     }
   }, [imageUri]);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const uid = await getUserId();
-      if (!cancelled) {
-        currentUserId.current = uid;
-        setCurrentUserLoaded(true);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const isOwnPost = currentUserLoaded && userId && userId === currentUserId.current;
-  const showAddFriend = currentUserLoaded && userId && !isOwnPost;
+  const isOwnPost = currentUserId && userId && userId === currentUserId;
+  const showAddFriend = userId && !isOwnPost;
 
   async function handleAddFriend() {
-    if (requestSent) return;
-    setRequestSent(true);
+    if (isFriend || sending) return;
+    setSending(true);
     const result = await sendFriendRequest(userId);
-    if (!result.success) {
-      setRequestSent(false);
+    setSending(false);
+    if (result.success) {
+      onFriendRequestSent?.(userId);
+    } else {
       Alert.alert('Error', result.error || 'Could not send friend request.');
     }
   }
@@ -91,9 +78,9 @@ export default function FeedCard({ post }) {
             activeOpacity={0.7}
           >
             <Ionicons
-              name={requestSent ? 'checkmark-circle' : 'person-add-outline'}
+              name={isFriend ? 'checkmark-circle' : 'person-add-outline'}
               size={22}
-              color={colors.white}
+              color={isFriend ? colors.gold : colors.white}
             />
           </TouchableOpacity>
         )}
