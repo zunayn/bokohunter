@@ -89,14 +89,34 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
     return { success: false, error: error.message };
   }
 
-  const posts = data.map(post => ({
-    id: post.id,
-    title: post.title,
-    description: post.description,
-    tags: post.tags,
-    imageUri: post.photos?.image_url,
-    createdAt: post.created_at,
-  }));
+  const userIds = [...new Set(data.map(p => p.photos?.user_id).filter(Boolean))];
+
+  let profileMap = {};
+  if (userIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username, display_name')
+      .in('id', userIds);
+    if (profiles) {
+      profileMap = Object.fromEntries(profiles.map(p => [p.id, p]));
+    }
+  }
+
+  const posts = data.map(post => {
+    const uid = post.photos?.user_id ?? null;
+    const profile = uid ? profileMap[uid] : null;
+    return {
+      id: post.id,
+      title: post.title,
+      description: post.description,
+      tags: post.tags,
+      imageUri: post.photos?.image_url,
+      userId: uid,
+      username: profile?.username ?? null,
+      displayName: profile?.display_name ?? null,
+      createdAt: post.created_at,
+    };
+  });
 
   return { success: true, data: posts, hasMore: to < count - 1 };
 }
