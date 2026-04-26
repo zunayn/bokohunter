@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
@@ -17,13 +18,15 @@ import {
   fetchComments,
   addComment,
 } from '../services/postInteractionService';
+import { sendFriendRequest } from '../services/socialService';
 
 const LIKE_RED = '#D94452';
 
-export default function FeedCard({ post }) {
-  const { imageUri, title, description, tags, studentName } = post;
+export default function FeedCard({ post, currentUserId, isFriend, onFriendRequestSent }) {
+  const { imageUri, title, description, tags, studentName, userId, username, displayName } = post;
   const [aspectRatio, setAspectRatio] = useState(4 / 3);
   const [showComments, setShowComments] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (imageUri) {
@@ -33,13 +36,55 @@ export default function FeedCard({ post }) {
     }
   }, [imageUri]);
 
+  const isOwnPost = currentUserId && userId && userId === currentUserId;
+  const showAddFriend = userId && !isOwnPost;
+
+  async function handleAddFriend() {
+    if (isFriend || sending) return;
+    setSending(true);
+    const result = await sendFriendRequest(userId);
+    setSending(false);
+    if (result.success) {
+      onFriendRequestSent?.(userId);
+    } else {
+      Alert.alert('Error', result.error || 'Could not send friend request.');
+    }
+  }
+
   return (
     <View style={styles.card}>
-      <Image
-        source={{ uri: imageUri }}
-        style={[styles.image, { aspectRatio }]}
-        resizeMode="cover"
-      />
+      <View>
+        <Image
+          source={{ uri: imageUri }}
+          style={[styles.image, { aspectRatio }]}
+          resizeMode="cover"
+        />
+
+        {(displayName || username) && (
+          <View style={styles.identityOverlay}>
+            {displayName && (
+              <Text style={styles.displayNameText}>{displayName}</Text>
+            )}
+            {username && (
+              <Text style={styles.usernameText}>@{username}</Text>
+            )}
+          </View>
+        )}
+
+        {showAddFriend && (
+          <TouchableOpacity
+            style={styles.addFriendButton}
+            onPress={handleAddFriend}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={isFriend ? 'checkmark-circle' : 'person-add-outline'}
+              size={22}
+              color={isFriend ? colors.gold : colors.white}
+            />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>{title}</Text>
@@ -229,6 +274,40 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     backgroundColor: colors.slate,
+  },
+  identityOverlay: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    alignItems: 'flex-end',
+  },
+  displayNameText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  usernameText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '500',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+    marginTop: 1,
+  },
+  addFriendButton: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   body: {
     padding: 14,

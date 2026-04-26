@@ -11,6 +11,7 @@ import CameraScreen from '../../screens/Camera/CameraScreen';
 import CreatePostScreen from '../../screens/Camera/CreatePostScreen';
 import NotificationsScreen from '../../screens/Notifications/NotificationsScreen';
 import ProfileScreen from '../../screens/Profile/ProfileScreen';
+import SocialScreen from '../../screens/Social/SocialScreen';
 import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import SignUpScreen from '../../screens/Profile/SignUpScreen';
@@ -19,6 +20,7 @@ import LoginScreen from '../../screens/Profile/LoginScreen';
 const AUTH_MODE = { SIGN_UP: 'signup', LOGIN: 'login' };
 const Tab = createBottomTabNavigator();
 const CameraStack = createNativeStackNavigator();
+const RootStack = createNativeStackNavigator();
 
 function CameraStackNavigator() {
   return (
@@ -47,6 +49,15 @@ export default function RootNavigator() {
       : <SignUpScreen onSwitchToLogin={() => setAuthMode(AUTH_MODE.LOGIN)} />;
   }
   return (
+    <RootStack.Navigator screenOptions={{ headerShown: false }}>
+      <RootStack.Screen name="MainTabs" component={MainTabs} />
+      <RootStack.Screen name="Social" component={SocialScreen} />
+    </RootStack.Navigator>
+  );
+}
+
+function MainTabs() {
+  return (
     <Tab.Navigator
       initialRouteName="Map"
       screenOptions={({ route }) => ({
@@ -68,7 +79,7 @@ export default function RootNavigator() {
           return <Ionicons name={focused ? 'person' : 'person-outline'} size={24} color={color} />;
         },
       })}
-   >
+    >
       <Tab.Screen name="Feed" component={FeedScreen} />
       <Tab.Screen name="Rewards" component={RewardsScreen} />
       <Tab.Screen name="Camera" component={CameraStackNavigator} />

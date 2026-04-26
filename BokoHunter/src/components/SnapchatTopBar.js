@@ -32,8 +32,8 @@ export default function SnapchatTopBar() {
   return (
     <View style={styles.wrapper}>
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.topButton}>
-          <Ionicons name="person-circle-outline" size={28} color={colors.white} />
+        <TouchableOpacity style={styles.topButton} onPress={() => navigation.navigate('Social')}>
+          <Ionicons name="people" size={26} color={colors.white} />
         </TouchableOpacity>
         
         <Text style={styles.topTitle}>BokoHunter</Text>
