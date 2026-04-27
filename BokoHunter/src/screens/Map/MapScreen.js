@@ -347,7 +347,7 @@ useEffect(() => {
             setCheckedInEvent(eventData);
             
             // 2. Award points in the background
-            const pointsToAward = eventData.points_reward || 50;
+            const pointsToAward = eventData.pointsValue || 50;
             addPoints(pointsToAward);
             
             // 3. Trigger the modal to open
