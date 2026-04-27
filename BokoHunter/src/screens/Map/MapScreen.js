@@ -383,21 +383,6 @@ useEffect(() => {
               tags: [checkedInEvent?.type || 'Event'],
             });
 
-            // 2. Update the attendee list in Supabase
-            if (checkedInEvent?.id) {
-              // We fetch the current list and add a new placeholder ID (or real User ID)
-              const currentAttendees = checkedInEvent.attendees || [];
-              // const locationPoint = `SRID=4326;POINT(${longitude} ${latitude})`;
-              
-              const { error } = await supabase
-                .from('global_events')
-                .update({ 
-                  attendees: [...currentAttendees, 'user-id-placeholder'] 
-                })
-                .eq('id', checkedInEvent.id);
-
-              if (error) console.error("Error updating attendees:", error.message);
-            }
 
             // Hide the modal instantly
             setModalVisible(false);
