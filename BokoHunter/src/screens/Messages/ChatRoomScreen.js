@@ -118,7 +118,8 @@ export default function ChatRoomScreen() {
     const unsubscribe = subscribeToMessages(conversationId, (newMsg) => {
       setMessages(prev => {
         if (prev.some(m => m.id === newMsg.id)) return prev;
-        return [newMsg, ...prev];
+        const withoutTemp = prev.filter(m => !m._tempId);
+        return [newMsg, ...withoutTemp];
       });
     });
     return unsubscribe;
@@ -144,10 +145,25 @@ export default function ChatRoomScreen() {
     setSending(true);
     const savedText = trimmed;
     const savedImage = pendingImage;
+    const savedReply = replyingTo;
     setText('');
     setPendingImage(null);
     const replyId = replyingTo?.id || null;
     setReplyingTo(null);
+
+    const tempMsg = {
+      id: `temp-${Date.now()}`,
+      _tempId: true,
+      senderId: currentUserId,
+      content: savedText || null,
+      imageUrl: savedImage?.publicUrl || null,
+      replyTo: replyId,
+      repliedMsg: savedReply
+        ? { id: savedReply.id, content: savedReply.content, senderId: savedReply.senderId }
+        : null,
+      createdAt: new Date().toISOString(),
+    };
+    setMessages(prev => [tempMsg, ...prev]);
 
     const payload = { replyTo: replyId };
     if (savedText) payload.content = savedText;
@@ -155,6 +171,7 @@ export default function ChatRoomScreen() {
 
     const result = await sendMessage(conversationId, payload);
     if (!result.success) {
+      setMessages(prev => prev.filter(m => m.id !== tempMsg.id));
       if (savedText) setText(savedText);
       if (savedImage) setPendingImage(savedImage);
     }
