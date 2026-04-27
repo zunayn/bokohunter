@@ -52,7 +52,10 @@ export default function FeedScreen() {
     if (isFirstPage) setLoading(true);
     else setLoadingMore(true);
 
-    const result = await fetchPosts(pageIndex);
+    const uid = await getUserId();
+    setCurrentUserId(uid);
+
+    const result = await fetchPosts(pageIndex, 10, uid);
 
     if (result.success) {
       setPosts(prev => isFirstPage ? result.data : [...prev, ...result.data]);
@@ -74,11 +77,13 @@ export default function FeedScreen() {
     let nextPage = startPage + 1;
     let moreAvailable = true;
 
+    const uid = await getUserId();
+
     while (moreAvailable) {
       const targetIndex = allPosts.findIndex(p => p.id === targetPostId);
       if (targetIndex !== -1) return { posts: allPosts, index: targetIndex };
 
-      const result = await fetchPosts(nextPage);
+      const result = await fetchPosts(nextPage, 10, uid);
       if (!result.success || result.data.length === 0) break;
 
       allPosts = [...allPosts, ...result.data];
@@ -95,9 +100,6 @@ export default function FeedScreen() {
       loadPosts(0);
 
       (async () => {
-        const uid = await getUserId();
-        setCurrentUserId(uid);
-
         const ids = new Set();
         const [friends, incoming] = await Promise.all([
           fetchAcceptedFriends(),
