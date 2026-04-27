@@ -55,18 +55,19 @@ export async function fetchConversations() {
 
   let lastMessages = {};
   if (conversationIds.length > 0) {
-    const { data: msgs } = await supabase
-      .from('messages')
-      .select('id, conversation_id, content, image_url, created_at')
-      .in('conversation_id', conversationIds)
-      .order('created_at', { ascending: false });
-
-    if (msgs) {
-      for (const msg of msgs) {
-        if (!lastMessages[msg.conversation_id]) {
-          lastMessages[msg.conversation_id] = msg;
-        }
-      }
+    const previews = await Promise.all(
+      conversationIds.map(cid =>
+        supabase
+          .from('messages')
+          .select('id, conversation_id, content, image_url, created_at')
+          .eq('conversation_id', cid)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      )
+    );
+    for (const { data: msg } of previews) {
+      if (msg) lastMessages[msg.conversation_id] = msg;
     }
   }
 
