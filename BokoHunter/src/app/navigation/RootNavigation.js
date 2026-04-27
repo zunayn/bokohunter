@@ -12,6 +12,8 @@ import CreatePostScreen from '../../screens/Camera/CreatePostScreen';
 import NotificationsScreen from '../../screens/Notifications/NotificationsScreen';
 import ProfileScreen from '../../screens/Profile/ProfileScreen';
 import SocialScreen from '../../screens/Social/SocialScreen';
+import ConversationListScreen from '../../screens/Messages/ConversationListScreen';
+import ChatRoomScreen from '../../screens/Messages/ChatRoomScreen';
 import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import SignUpScreen from '../../screens/Profile/SignUpScreen';
@@ -52,6 +54,8 @@ export default function RootNavigator() {
     <RootStack.Navigator screenOptions={{ headerShown: false }}>
       <RootStack.Screen name="MainTabs" component={MainTabs} />
       <RootStack.Screen name="Social" component={SocialScreen} />
+      <RootStack.Screen name="ConversationList" component={ConversationListScreen} />
+      <RootStack.Screen name="ChatRoom" component={ChatRoomScreen} />
     </RootStack.Navigator>
   );
 }

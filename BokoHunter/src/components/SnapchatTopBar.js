@@ -46,7 +46,7 @@ export default function SnapchatTopBar() {
             {/* Toggle the icon between Search and Close (X) */}
             <Ionicons name={isSearchOpen ? "close" : "search"} size={22} color={colors.white} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topButton}>
+          <TouchableOpacity style={styles.topButton} onPress={() => navigation.navigate('ConversationList')}>
             <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.white} />
           </TouchableOpacity>
         </View>
