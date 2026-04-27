@@ -179,21 +179,43 @@ export default function FeedScreen() {
     );
   }
 
+  const highlightBg = highlightAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['transparent', colors.gold + '30'],
+  });
+
   return (
     <SafeAreaView style={styles.screenContainer}>
       <SnapchatTopBar />
       <FlatList
+        ref={flatListRef}
         data={posts} 
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
-          <FeedCard
-            post={item}
-            currentUserId={currentUserId}
-            isFriend={friendUserIds.has(item.userId)}
-            onFriendRequestSent={markAsFriend}
-          />
+          <Animated.View
+            style={highlightPostId === item.id ? {
+              backgroundColor: highlightBg,
+              borderRadius: 14,
+            } : undefined}
+          >
+            <FeedCard
+              post={item}
+              currentUserId={currentUserId}
+              isFriend={friendUserIds.has(item.userId)}
+              onFriendRequestSent={markAsFriend}
+            />
+          </Animated.View>
         )}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={loadingMore ? <FooterSpinner /> : null}
+        onScrollToIndexFailed={(info) => {
+          flatListRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+          setTimeout(() => {
+            flatListRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 });
+          }, 300);
+        }}
         
         
         ListHeaderComponent={
