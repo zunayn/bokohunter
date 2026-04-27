@@ -345,7 +345,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginTop: 10,
-    transform: [{ scaleY: -1 }],
   },
   inputWrapper: {
     backgroundColor: colors.white,

@@ -45,28 +45,37 @@ export async function fetchMessages(conversationId, page = 0) {
 
   const { data, error, count } = await supabase
     .from('messages')
-    .select(
-      'id, sender_id, content, image_url, reply_to, created_at, ' +
-      'replied_msg:messages!messages_reply_to_fkey(id, content, sender_id)',
-      { count: 'exact' }
-    )
+    .select('id, sender_id, content, image_url, reply_to, created_at', { count: 'exact' })
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: false })
     .range(from, to);
 
   if (error) return { success: false, error: error.message };
 
-  const messages = data.map(m => ({
-    id: m.id,
-    senderId: m.sender_id,
-    content: m.content,
-    imageUrl: m.image_url,
-    replyTo: m.reply_to,
-    repliedMsg: m.replied_msg
-      ? { id: m.replied_msg.id, content: m.replied_msg.content, senderId: m.replied_msg.sender_id }
-      : null,
-    createdAt: m.created_at,
-  }));
+  const replyIds = data.filter(m => m.reply_to).map(m => m.reply_to);
+  let repliedMap = {};
+  if (replyIds.length > 0) {
+    const { data: replied } = await supabase
+      .from('messages')
+      .select('id, content, sender_id')
+      .in('id', replyIds);
+    if (replied) {
+      repliedMap = Object.fromEntries(replied.map(r => [r.id, r]));
+    }
+  }
+
+  const messages = data.map(m => {
+    const rm = repliedMap[m.reply_to] || null;
+    return {
+      id: m.id,
+      senderId: m.sender_id,
+      content: m.content,
+      imageUrl: m.image_url,
+      replyTo: m.reply_to,
+      repliedMsg: rm ? { id: rm.id, content: rm.content, senderId: rm.sender_id } : null,
+      createdAt: m.created_at,
+    };
+  });
 
   return { success: true, data: messages, hasMore: to < (count ?? 0) - 1 };
 }
