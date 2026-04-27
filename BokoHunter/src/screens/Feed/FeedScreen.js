@@ -42,7 +42,6 @@ export default function FeedScreen() {
   const [currentUserId, setCurrentUserId] = useState(null);
   const [highlightPostId, setHighlightPostId] = useState(null);
   const highlightAnim = useRef(new Animated.Value(0)).current;
-  const consumedScrollId = useRef(null);
 
   const markAsFriend = useCallback((uid) => {
     setFriendUserIds(prev => new Set(prev).add(uid));
