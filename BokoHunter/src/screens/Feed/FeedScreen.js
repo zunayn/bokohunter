@@ -62,11 +62,61 @@ export default function FeedScreen() {
 
     if (isFirstPage) setLoading(false);
     else setLoadingMore(false);
+
+    return result;
+  }, []);
+
+  /**
+   * Deep-link: fetch pages until the target post is found, then scroll to it.
+   */
+  const fetchUntilPostFound = useCallback(async (targetPostId, currentPosts, startPage) => {
+    let allPosts = [...currentPosts];
+    let nextPage = startPage + 1;
+    let moreAvailable = true;
+
+    while (moreAvailable) {
+      const targetIndex = allPosts.findIndex(p => p.id === targetPostId);
+      if (targetIndex !== -1) return { posts: allPosts, index: targetIndex };
+
+      const result = await fetchPosts(nextPage);
+      if (!result.success || result.data.length === 0) break;
+
+      allPosts = [...allPosts, ...result.data];
+      moreAvailable = result.hasMore;
+      nextPage++;
+    }
+
+    const finalIndex = allPosts.findIndex(p => p.id === targetPostId);
+    return { posts: allPosts, index: finalIndex };
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadPosts(0);
+      loadPosts(0).then(async (result) => {
+        const scrollToPostId = route.params?.scrollToPostId;
+        if (!scrollToPostId || !result?.success) return;
+        navigation.setParams({ scrollToPostId: undefined });
+
+        let targetIndex = result.data.findIndex(p => p.id === scrollToPostId);
+
+        if (targetIndex !== -1) {
+          setTimeout(() => {
+            flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
+            triggerHighlight(scrollToPostId);
+          }, 400);
+        } else if (result.hasMore) {
+          const found = await fetchUntilPostFound(scrollToPostId, result.data, 0);
+          if (found.index !== -1) {
+            setPosts(found.posts);
+            setPage(Math.ceil(found.posts.length / 10) - 1);
+            setHasMore(found.posts.length < 43);
+            setTimeout(() => {
+              flatListRef.current?.scrollToIndex({ index: found.index, animated: true, viewPosition: 0.3 });
+              triggerHighlight(scrollToPostId);
+            }, 600);
+          }
+        }
+      });
 
       (async () => {
         const uid = await getUserId();
