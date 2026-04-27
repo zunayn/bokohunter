@@ -1,20 +1,295 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useRef, useContext } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { colors } from '../../theme/colors';
+import UserContext from '../../context/UserContext';
+import { sendMessage, fetchMessages, subscribeToMessages } from '../../services/messageService';
+
+function formatTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const diffMs = now - d;
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function Header({ friendName, onBack }) {
+  return (
+    <View style={styles.header}>
+      <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <Ionicons name="arrow-back" size={24} color={colors.white} />
+      </TouchableOpacity>
+      <Text style={styles.headerTitle} numberOfLines={1}>{friendName}</Text>
+      <View style={styles.backButton} />
+    </View>
+  );
+}
+
+function MessageBubble({ message, isMine }) {
+  return (
+    <View style={[styles.bubbleRow, isMine ? styles.bubbleRowRight : styles.bubbleRowLeft]}>
+      <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
+        <Text style={styles.bubbleText}>{message.content}</Text>
+      </View>
+      <Text style={[styles.bubbleTime, isMine ? styles.timeRight : styles.timeLeft]}>
+        {formatTime(message.createdAt)}
+      </Text>
+    </View>
+  );
+}
 
 export default function ChatRoomScreen() {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const { conversationId, friendName } = route.params;
+  const { session } = useContext(UserContext);
+  const currentUserId = session?.user?.id;
+
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const flatListRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const result = await fetchMessages(conversationId);
+      if (!cancelled && result.success) {
+        setMessages(result.data);
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [conversationId]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToMessages(conversationId, (newMsg) => {
+      setMessages(prev => {
+        if (prev.some(m => m.id === newMsg.id)) return prev;
+        return [newMsg, ...prev];
+      });
+    });
+    return unsubscribe;
+  }, [conversationId]);
+
+  async function handleSend() {
+    const trimmed = text.trim();
+    if (!trimmed || sending) return;
+
+    setSending(true);
+    setText('');
+
+    const result = await sendMessage(conversationId, { content: trimmed });
+    if (!result.success) {
+      setText(trimmed);
+    }
+    setSending(false);
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.centered}>
-        <Text style={styles.text}>Chat Room — coming in next commit</Text>
-      </View>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <Header friendName={friendName} onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={0}
+      >
+        {loading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.maroon} />
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <MessageBubble message={item} isMine={item.senderId === currentUserId} />
+            )}
+            inverted
+            contentContainerStyle={styles.messageList}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Ionicons name="chatbubble-outline" size={48} color={colors.slate + '30'} />
+                <Text style={styles.emptyText}>Say hello!</Text>
+              </View>
+            }
+          />
+        )}
+
+        <SafeAreaView edges={['bottom']} style={styles.inputWrapper}>
+          <View style={styles.inputRow}>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Type a message..."
+              placeholderTextColor={colors.slate + '80'}
+              value={text}
+              onChangeText={setText}
+              multiline
+              editable={!sending}
+              textAlignVertical="top"
+            />
+            <TouchableOpacity
+              style={[styles.sendButton, (!text.trim() || sending) && styles.sendButtonDisabled]}
+              onPress={handleSend}
+              disabled={!text.trim() || sending}
+              activeOpacity={0.7}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color={colors.white} />
+              ) : (
+                <Ionicons name="send" size={18} color={colors.white} />
+              )}
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.cloud },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  text: { color: colors.slate, fontSize: 16, fontWeight: '600' },
+  container: {
+    flex: 1,
+    backgroundColor: colors.cloud,
+  },
+  flex: {
+    flex: 1,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    backgroundColor: colors.maroon,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+  },
+  backButton: {
+    width: 36,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: colors.white,
+    fontSize: 18,
+    fontWeight: '700',
+    flex: 1,
+    textAlign: 'center',
+  },
+  messageList: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexGrow: 1,
+  },
+  bubbleRow: {
+    marginBottom: 10,
+    maxWidth: '78%',
+  },
+  bubbleRowRight: {
+    alignSelf: 'flex-end',
+  },
+  bubbleRowLeft: {
+    alignSelf: 'flex-start',
+  },
+  bubble: {
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  bubbleMine: {
+    backgroundColor: colors.gold,
+    borderBottomRightRadius: 4,
+  },
+  bubbleTheirs: {
+    backgroundColor: colors.maroon,
+    borderBottomLeftRadius: 4,
+  },
+  bubbleText: {
+    color: colors.white,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  bubbleTime: {
+    fontSize: 11,
+    color: colors.slate + '70',
+    marginTop: 3,
+  },
+  timeRight: {
+    textAlign: 'right',
+  },
+  timeLeft: {
+    textAlign: 'left',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    transform: [{ scaleY: -1 }],
+  },
+  emptyText: {
+    color: colors.slate + '80',
+    fontSize: 16,
+    fontWeight: '600',
+    marginTop: 10,
+    transform: [{ scaleY: -1 }],
+  },
+  inputWrapper: {
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderTopColor: colors.slate + '15',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  textInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.slate + '25',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
+    fontSize: 15,
+    color: colors.slate,
+    backgroundColor: colors.cloud,
+    maxHeight: 100,
+    lineHeight: 20,
+  },
+  sendButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.maroon,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sendButtonDisabled: {
+    opacity: 0.35,
+  },
 });
