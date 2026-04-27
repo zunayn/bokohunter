@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, FlatList, ActivityIndicator, Alert } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, FlatList, ActivityIndicator, Alert, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import SnapchatTopBar from '../../components/SnapchatTopBar';
@@ -32,6 +32,7 @@ function FooterSpinner() {
 export default function FeedScreen() {
   const route = useRoute();
   const navigation = useNavigation();
+  const flatListRef = useRef(null);
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -39,6 +40,8 @@ export default function FeedScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [friendUserIds, setFriendUserIds] = useState(new Set());
   const [currentUserId, setCurrentUserId] = useState(null);
+  const [highlightPostId, setHighlightPostId] = useState(null);
+  const highlightAnim = useRef(new Animated.Value(0)).current;
 
   const markAsFriend = useCallback((uid) => {
     setFriendUserIds(prev => new Set(prev).add(uid));
