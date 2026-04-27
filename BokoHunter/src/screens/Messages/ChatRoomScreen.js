@@ -42,16 +42,31 @@ function Header({ friendName, onBack }) {
   );
 }
 
-function MessageBubble({ message, isMine }) {
+function MessageBubble({ message, isMine, onLongPress, friendName }) {
+  const repliedContent = message.repliedMsg?.content;
+
   return (
-    <View style={[styles.bubbleRow, isMine ? styles.bubbleRowRight : styles.bubbleRowLeft]}>
+    <TouchableOpacity
+      style={[styles.bubbleRow, isMine ? styles.bubbleRowRight : styles.bubbleRowLeft]}
+      onLongPress={() => onLongPress(message)}
+      activeOpacity={0.8}
+      delayLongPress={400}
+    >
       <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
+        {repliedContent && (
+          <View style={[styles.quotedBlock, isMine ? styles.quotedBlockMine : styles.quotedBlockTheirs]}>
+            <Text style={styles.quotedLabel}>
+              {message.repliedMsg.senderId === message.senderId ? 'You' : friendName}
+            </Text>
+            <Text style={styles.quotedText} numberOfLines={2}>{repliedContent}</Text>
+          </View>
+        )}
         <Text style={styles.bubbleText}>{message.content}</Text>
       </View>
       <Text style={[styles.bubbleTime, isMine ? styles.timeRight : styles.timeLeft]}>
         {formatTime(message.createdAt)}
       </Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -66,6 +81,7 @@ export default function ChatRoomScreen() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [replyingTo, setReplyingTo] = useState(null);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -90,14 +106,20 @@ export default function ChatRoomScreen() {
     return unsubscribe;
   }, [conversationId]);
 
+  function handleReply(message) {
+    setReplyingTo(message);
+  }
+
   async function handleSend() {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
 
     setSending(true);
     setText('');
+    const replyId = replyingTo?.id || null;
+    setReplyingTo(null);
 
-    const result = await sendMessage(conversationId, { content: trimmed });
+    const result = await sendMessage(conversationId, { content: trimmed, replyTo: replyId });
     if (!result.success) {
       setText(trimmed);
     }
@@ -122,7 +144,12 @@ export default function ChatRoomScreen() {
             data={messages}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
-              <MessageBubble message={item} isMine={item.senderId === currentUserId} />
+              <MessageBubble
+                message={item}
+                isMine={item.senderId === currentUserId}
+                onLongPress={handleReply}
+                friendName={friendName}
+              />
             )}
             inverted
             contentContainerStyle={styles.messageList}
@@ -136,6 +163,19 @@ export default function ChatRoomScreen() {
         )}
 
         <SafeAreaView edges={['bottom']} style={styles.inputWrapper}>
+          {replyingTo && (
+            <View style={styles.replyBanner}>
+              <View style={styles.replyBannerContent}>
+                <Ionicons name="return-down-forward" size={14} color={colors.maroon} />
+                <Text style={styles.replyBannerText} numberOfLines={1}>
+                  {replyingTo.content || '📷 Photo'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setReplyingTo(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close-circle" size={20} color={colors.slate + '80'} />
+              </TouchableOpacity>
+            </View>
+          )}
           <View style={styles.inputRow}>
             <TextInput
               style={styles.textInput}
@@ -291,5 +331,53 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     opacity: 0.35,
+  },
+  quotedBlock: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 6,
+    borderLeftWidth: 3,
+  },
+  quotedBlockMine: {
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderLeftColor: colors.white,
+  },
+  quotedBlockTheirs: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderLeftColor: colors.gold,
+  },
+  quotedLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: 2,
+  },
+  quotedText: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    lineHeight: 17,
+  },
+  replyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate + '10',
+    backgroundColor: colors.cloud,
+  },
+  replyBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    marginRight: 8,
+  },
+  replyBannerText: {
+    fontSize: 13,
+    color: colors.slate,
+    flex: 1,
   },
 });
