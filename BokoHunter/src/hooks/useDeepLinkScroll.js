@@ -19,6 +19,29 @@ export default function useDeepLinkScroll({
   const [highlightPostId, setHighlightPostId] = useState(null);
   const highlightAnim = useRef(new Animated.Value(0)).current;
 
+  const fetchUntilPostFound = useCallback(async (targetPostId, currentPosts, startPage) => {
+    let allPosts = [...currentPosts];
+    let nextPage = startPage + 1;
+    let moreAvailable = true;
+
+    const uid = await getUserId();
+
+    while (moreAvailable) {
+      const targetIndex = allPosts.findIndex(p => p.id === targetPostId);
+      if (targetIndex !== -1) return { posts: allPosts, index: targetIndex };
+
+      const result = await fetchPosts(nextPage, DEFAULT_PAGE_SIZE, uid);
+      if (!result.success || result.data.length === 0) break;
+
+      allPosts = [...allPosts, ...result.data];
+      moreAvailable = result.hasMore;
+      nextPage++;
+    }
+
+    const finalIndex = allPosts.findIndex(p => p.id === targetPostId);
+    return { posts: allPosts, index: finalIndex };
+  }, []);
+
   return {
     highlightPostId,
     highlightAnim
