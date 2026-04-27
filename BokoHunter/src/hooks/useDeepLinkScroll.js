@@ -67,6 +67,20 @@ export default function useDeepLinkScroll({
         flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
         triggerHighlight(scrollToPostId);
       }, 400);
+    } else if (hasMore && !loadingMore) {
+      // Need to fetch more pages to find it
+      fetchUntilPostFound(scrollToPostId, posts, page).then(found => {
+        navigation.setParams({ scrollToPostId: undefined });
+        if (found.index !== -1) {
+          setPosts(found.posts);
+          setPage(Math.ceil(found.posts.length / DEFAULT_PAGE_SIZE) - 1);
+          setHasMore(found.posts.length < 43); // approximate
+          setTimeout(() => {
+            flatListRef.current?.scrollToIndex({ index: found.index, animated: true, viewPosition: 0.3 });
+            triggerHighlight(scrollToPostId);
+          }, 600);
+        }
+      });
     }
   }, [route.params?.scrollToPostId, loading, posts, hasMore, loadingMore, page, fetchUntilPostFound, navigation, flatListRef, setPosts, setPage, setHasMore]);
 
