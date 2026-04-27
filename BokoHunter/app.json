@@ -9,8 +9,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "BokoHunter needs your location to geotag photos.",
-          "locationWhenInUsePermission": "BokoHunter needs your location to geotag photos."
+          "locationAlwaysAndWhenInUsePermission": "Allow BokoHunter to use your location to find nearby spontaneous events on campus.",
+          "locationAlwaysPermission": "Allow BokoHunter to use your location to find nearby spontaneous events.",
+          "locationWhenInUsePermission": "Allow BokoHunter to use your location to find nearby spontaneous events."
         }
       ],
       "expo-font"
