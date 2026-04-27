@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Image,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import { sendMessage, fetchMessages, subscribeToMessages } from '../../services/messageService';
+import { pickAndUploadChatImage } from '../../services/chatImageService';
 
 function formatTime(iso) {
   if (!iso) return '';
@@ -52,7 +54,11 @@ function MessageBubble({ message, isMine, onLongPress, friendName }) {
       activeOpacity={0.8}
       delayLongPress={400}
     >
-      <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
+      <View style={[
+        styles.bubble,
+        isMine ? styles.bubbleMine : styles.bubbleTheirs,
+        message.imageUrl && styles.bubbleImage,
+      ]}>
         {repliedContent && (
           <View style={[styles.quotedBlock, isMine ? styles.quotedBlockMine : styles.quotedBlockTheirs]}>
             <Text style={styles.quotedLabel}>
@@ -61,7 +67,18 @@ function MessageBubble({ message, isMine, onLongPress, friendName }) {
             <Text style={styles.quotedText} numberOfLines={2}>{repliedContent}</Text>
           </View>
         )}
-        <Text style={styles.bubbleText}>{message.content}</Text>
+        {message.imageUrl && (
+          <Image
+            source={{ uri: message.imageUrl }}
+            style={styles.messageImage}
+            resizeMode="cover"
+          />
+        )}
+        {message.content && (
+          <Text style={[styles.bubbleText, message.imageUrl && { marginTop: 6 }]}>
+            {message.content}
+          </Text>
+        )}
       </View>
       <Text style={[styles.bubbleTime, isMine ? styles.timeRight : styles.timeLeft]}>
         {formatTime(message.createdAt)}
@@ -82,6 +99,7 @@ export default function ChatRoomScreen() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
+  const [pendingImage, setPendingImage] = useState(null);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -110,18 +128,35 @@ export default function ChatRoomScreen() {
     setReplyingTo(message);
   }
 
+  async function handlePickImage() {
+    if (sending) return;
+    const result = await pickAndUploadChatImage();
+    if (result.success) {
+      setPendingImage({ publicUrl: result.publicUrl, localUri: result.localUri });
+    }
+  }
+
   async function handleSend() {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    const hasImage = !!pendingImage;
+    if ((!trimmed && !hasImage) || sending) return;
 
     setSending(true);
+    const savedText = trimmed;
+    const savedImage = pendingImage;
     setText('');
+    setPendingImage(null);
     const replyId = replyingTo?.id || null;
     setReplyingTo(null);
 
-    const result = await sendMessage(conversationId, { content: trimmed, replyTo: replyId });
+    const payload = { replyTo: replyId };
+    if (savedText) payload.content = savedText;
+    if (savedImage) payload.imageUrl = savedImage.publicUrl;
+
+    const result = await sendMessage(conversationId, payload);
     if (!result.success) {
-      setText(trimmed);
+      if (savedText) setText(savedText);
+      if (savedImage) setPendingImage(savedImage);
     }
     setSending(false);
   }
@@ -176,7 +211,24 @@ export default function ChatRoomScreen() {
               </TouchableOpacity>
             </View>
           )}
+          {pendingImage && (
+            <View style={styles.imagePreviewBanner}>
+              <Image source={{ uri: pendingImage.localUri }} style={styles.imagePreviewThumb} />
+              <Text style={styles.imagePreviewLabel} numberOfLines={1}>Image attached</Text>
+              <TouchableOpacity onPress={() => setPendingImage(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close-circle" size={20} color={colors.slate + '80'} />
+              </TouchableOpacity>
+            </View>
+          )}
           <View style={styles.inputRow}>
+            <TouchableOpacity
+              style={styles.imagePickerButton}
+              onPress={handlePickImage}
+              disabled={sending}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="image-outline" size={24} color={sending ? colors.slate + '40' : colors.maroon} />
+            </TouchableOpacity>
             <TextInput
               style={styles.textInput}
               placeholder="Type a message..."
@@ -188,9 +240,9 @@ export default function ChatRoomScreen() {
               textAlignVertical="top"
             />
             <TouchableOpacity
-              style={[styles.sendButton, (!text.trim() || sending) && styles.sendButtonDisabled]}
+              style={[styles.sendButton, (!text.trim() && !pendingImage || sending) && styles.sendButtonDisabled]}
               onPress={handleSend}
-              disabled={!text.trim() || sending}
+              disabled={(!text.trim() && !pendingImage) || sending}
               activeOpacity={0.7}
             >
               {sending ? (
@@ -376,6 +428,41 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   replyBannerText: {
+    fontSize: 13,
+    color: colors.slate,
+    flex: 1,
+  },
+  bubbleImage: {
+    paddingHorizontal: 4,
+    paddingTop: 4,
+  },
+  messageImage: {
+    width: 200,
+    height: 150,
+    borderRadius: 12,
+  },
+  imagePickerButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  imagePreviewBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate + '10',
+    backgroundColor: colors.cloud,
+    gap: 10,
+  },
+  imagePreviewThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+  },
+  imagePreviewLabel: {
     fontSize: 13,
     color: colors.slate,
     flex: 1,
