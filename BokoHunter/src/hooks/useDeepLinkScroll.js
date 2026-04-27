@@ -53,6 +53,23 @@ export default function useDeepLinkScroll({
     }).start(() => setHighlightPostId(null));
   }
 
+  // Handle Deep-Link Scrolling
+  useEffect(() => {
+    const scrollToPostId = route.params?.scrollToPostId;
+    if (!scrollToPostId || loading || posts.length === 0) return;
+
+    let targetIndex = posts.findIndex(p => p.id === scrollToPostId);
+
+    if (targetIndex !== -1) {
+      // Post found locally
+      navigation.setParams({ scrollToPostId: undefined });
+      setTimeout(() => {
+        flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
+        triggerHighlight(scrollToPostId);
+      }, 400);
+    }
+  }, [route.params?.scrollToPostId, loading, posts, hasMore, loadingMore, page, fetchUntilPostFound, navigation, flatListRef, setPosts, setPage, setHasMore]);
+
   return {
     highlightPostId,
     highlightAnim
