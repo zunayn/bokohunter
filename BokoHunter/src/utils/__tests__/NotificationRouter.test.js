@@ -52,4 +52,14 @@ describe('NotificationRouter — handleNotificationTap', () => {
 
     warnSpy.mockRestore();
   });
+
+  it('routes "GO_TO_FEED" to the Feed screen with scrollToPostId extracted from postId', () => {
+    const data = { type: 'GO_TO_FEED', postId: 'post-456', interactionTable: 'likes' };
+    const response = buildResponse(data);
+
+    handleNotificationTap(response);
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('Feed', { scrollToPostId: 'post-456' });
+  });
 });
