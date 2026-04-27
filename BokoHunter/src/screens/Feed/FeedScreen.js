@@ -92,36 +92,7 @@ export default function FeedScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadPosts(0).then(async (result) => {
-        const scrollToPostId = route.params?.scrollToPostId;
-        if (!scrollToPostId || !result?.success) return;
-
-        // Prevent re-scrolling on subsequent focus events
-        if (consumedScrollId.current === scrollToPostId) return;
-        consumedScrollId.current = scrollToPostId;
-
-        navigation.setParams({ scrollToPostId: undefined });
-
-        let targetIndex = result.data.findIndex(p => p.id === scrollToPostId);
-
-        if (targetIndex !== -1) {
-          setTimeout(() => {
-            flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
-            triggerHighlight(scrollToPostId);
-          }, 400);
-        } else if (result.hasMore) {
-          const found = await fetchUntilPostFound(scrollToPostId, result.data, 0);
-          if (found.index !== -1) {
-            setPosts(found.posts);
-            setPage(Math.ceil(found.posts.length / 10) - 1);
-            setHasMore(found.posts.length < 43);
-            setTimeout(() => {
-              flatListRef.current?.scrollToIndex({ index: found.index, animated: true, viewPosition: 0.3 });
-              triggerHighlight(scrollToPostId);
-            }, 600);
-          }
-        }
-      });
+      loadPosts(0);
 
       (async () => {
         const uid = await getUserId();
@@ -136,8 +107,39 @@ export default function FeedScreen() {
         if (incoming.success) incoming.data.forEach(r => ids.add(r.userId));
         setFriendUserIds(ids);
       })();
-    }, [loadPosts, fetchUntilPostFound])
+    }, [loadPosts])
   );
+
+  // Handle Deep-Link Scrolling
+  useEffect(() => {
+    const scrollToPostId = route.params?.scrollToPostId;
+    if (!scrollToPostId || loading || posts.length === 0) return;
+
+    let targetIndex = posts.findIndex(p => p.id === scrollToPostId);
+
+    if (targetIndex !== -1) {
+      // Post found locally
+      navigation.setParams({ scrollToPostId: undefined });
+      setTimeout(() => {
+        flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
+        triggerHighlight(scrollToPostId);
+      }, 400);
+    } else if (hasMore && !loadingMore) {
+      // Need to fetch more pages to find it
+      fetchUntilPostFound(scrollToPostId, posts, page).then(found => {
+        navigation.setParams({ scrollToPostId: undefined });
+        if (found.index !== -1) {
+          setPosts(found.posts);
+          setPage(Math.ceil(found.posts.length / 10) - 1);
+          setHasMore(found.posts.length < 43); // approximate
+          setTimeout(() => {
+            flatListRef.current?.scrollToIndex({ index: found.index, animated: true, viewPosition: 0.3 });
+            triggerHighlight(scrollToPostId);
+          }, 600);
+        }
+      });
+    }
+  }, [route.params?.scrollToPostId, loading, posts, hasMore, loadingMore, page, fetchUntilPostFound, navigation]);
 
   /** Flash a subtle highlight on the target post card */
   function triggerHighlight(postId) {
