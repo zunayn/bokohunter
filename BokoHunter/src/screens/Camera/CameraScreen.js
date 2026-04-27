@@ -49,7 +49,14 @@ export default function CameraScreen() {
   }, []);
 
   useEffect(() => {
-    if (!locationPermission) return;
+    if (locationPermission === null) {
+      return; 
+    }
+
+    if (locationPermission === false) {
+      console.error('Permission to access location was denied');
+      return; 
+    }
 
     let active = true;
 
