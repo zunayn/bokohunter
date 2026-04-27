@@ -21,10 +21,13 @@
     ],
     "reporters": [
       "default",
-      ["jest-html-reporter", {
-        "pageTitle": "BokoHunter Unit Test Report",
-        "outputPath": "./docs/testing/test-report.html"
-      }]
+      [
+        "jest-html-reporter",
+        {
+          "pageTitle": "BokoHunter Unit Test Report",
+          "outputPath": "./docs/testing/test-report.html"
+        }
+      ]
     ]
   },
   "dependencies": {
@@ -43,6 +46,7 @@
     "expo-device": "~8.0.10",
     "expo-file-system": "^55.0.12",
     "expo-font": "~14.0.11",
+    "expo-image-picker": "~17.0.10",
     "expo-linear-gradient": "~15.0.8",
     "expo-location": "~19.0.8",
     "expo-media-library": "~18.2.1",

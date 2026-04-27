@@ -16,8 +16,8 @@ import {
   fetchIncomingRequests,
   fetchAcceptedFriends,
   respondToRequest,
-  sendDirectMessage,
 } from '../../services/socialService';
+import { getOrCreateConversation } from '../../services/conversationService';
 
 const SORT_AZ = 'az';
 const SORT_RECENT = 'recent';
@@ -67,9 +67,17 @@ export default function SocialScreen() {
     }
   }
 
-  function handleMessage(friend) {
-    sendDirectMessage();
-    Alert.alert('Coming Soon', `Messaging ${friend.displayName || friend.username || 'this user'} is not yet available.`);
+  async function handleMessage(friend) {
+    const result = await getOrCreateConversation(friend.friendId);
+    if (result.success) {
+      navigation.navigate('ChatRoom', {
+        conversationId: result.data.id,
+        friendId: friend.friendId,
+        friendName: friend.displayName || friend.username || 'Unknown',
+      });
+    } else {
+      Alert.alert('Error', result.error || 'Could not start conversation.');
+    }
   }
 
   const sortedFriends = [...friends].sort((a, b) => {
