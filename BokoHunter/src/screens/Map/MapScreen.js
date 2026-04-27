@@ -393,6 +393,14 @@ useEffect(() => {
                 timestamp: new Date().toISOString(),
               });
 
+            // Hide the modal instantly
+            setModalVisible(false);
+            
+            // Wait 300ms for the modal fade-out animation to finish, THEN navigate
+            setTimeout(() => {
+              navigation.navigate('Feed', { checkInSuccess: true });
+            }, 300);
+          }}
               if (!photoResult.success) {
                 console.error("Error creating photo record:", photoResult.error);
                 return;
