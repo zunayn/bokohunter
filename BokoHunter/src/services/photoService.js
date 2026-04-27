@@ -3,13 +3,12 @@ import { uploadImage } from './imageUploadService.js';
 
 
 export async function createPhotoRecord(photoData) {
-  const { user_id, image_url, timestamp, event_id, latitude, longitude } = photoData;
+  const { user_id, image_url, timestamp, event_id, coords } = photoData;
 
   const row = { image_url, timestamp };
   if (user_id) row.user_id = user_id;
   if (event_id) row.event_id = event_id;
-  if (latitude != null) row.latitude = latitude;
-  if (longitude != null) row.longitude = longitude;
+  if (coords) row.coords = coords;
 
   const { data, error } = await supabase
     .from('photos')
@@ -26,10 +25,11 @@ export async function createPhotoRecord(photoData) {
 
 
 export async function createPostRecord(postData) {
-  const { photo_id, title, description, tags, user_id } = postData;
+  const { photo_id, title, description, tags, user_id, coords } = postData;
 
   const row = { photo_id, title, description: description || null, tags: tags || [] };
   if (user_id) row.user_id = user_id;
+  if (coords) row.coords = coords;
 
   const { data, error } = await supabase
     .from('posts')
@@ -47,6 +47,11 @@ export async function createPostRecord(postData) {
 
 export async function submitPost(uri, metadata) {
   const uploadResult = await uploadImage(uri);
+
+  const coordsString = (metadata.longitude && metadata.latitude) 
+  ? `POINT(${metadata.longitude} ${metadata.latitude})` 
+  : null;
+
   if (!uploadResult.success) {
     return { success: false, error: uploadResult.error };
   }
@@ -56,8 +61,7 @@ export async function submitPost(uri, metadata) {
     image_url: uploadResult.publicUrl,
     timestamp: new Date().toISOString(),
     event_id: metadata.event_id,
-    latitude: metadata.latitude,
-    longitude: metadata.longitude,
+    coords: coordsString,
   });
   if (!photoResult.success) {
     return { success: false, error: photoResult.error };
@@ -69,6 +73,7 @@ export async function submitPost(uri, metadata) {
     title: metadata.title,
     description: metadata.description,
     tags: metadata.tags,
+    coords: coordsString,
   });
   if (!postResult.success) {
     return { success: false, error: postResult.error };
