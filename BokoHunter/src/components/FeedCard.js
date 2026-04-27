@@ -14,6 +14,7 @@ import { colors } from '../theme/colors';
 import {
   toggleLike,
   fetchLikeCount,
+  fetchLikeData,
   fetchCommentCount,
   fetchComments,
   addComment,
@@ -140,9 +141,10 @@ function LikeButton({ postId }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const result = await fetchLikeCount(postId);
+      const result = await fetchLikeData(postId);
       if (result.success && !cancelled) {
         setCount(result.count);
+        setLiked(result.userLiked);
       }
     })();
     return () => { cancelled = true; };
