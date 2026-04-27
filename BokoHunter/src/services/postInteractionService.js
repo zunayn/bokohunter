@@ -39,43 +39,7 @@ export async function toggleLike(postId, currentlyLiked) {
   return { success: true, liked: true };
 }
 
-export async function fetchLikeCount(postId) {
-  const { count, error } = await supabase
-    .from('likes')
-    .select('id', { count: 'exact', head: true })
-    .eq('post_id', postId);
 
-  if (error) return { success: false, error: error.message };
-  return { success: true, count: count ?? 0 };
-}
-
-export async function fetchLikeData(postId) {
-  const userId = await getAuthUserId();
-  
-  const { count, error } = await supabase
-    .from('likes')
-    .select('id', { count: 'exact', head: true })
-    .eq('post_id', postId);
-
-  if (error) return { success: false, error: error.message };
-
-  let userLiked = false;
-  if (userId) {
-    const { data, error: userError } = await supabase
-      .from('likes')
-      .select('id')
-      .eq('post_id', postId)
-      .eq('user_id', userId)
-      .limit(1)
-      .maybeSingle();
-
-    if (!userError && data) {
-      userLiked = true;
-    }
-  }
-
-  return { success: true, count: count ?? 0, userLiked };
-}
 
 export async function addComment(postId, content) {
   const userId = await getAuthUserId();
