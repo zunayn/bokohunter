@@ -8,8 +8,22 @@ const corsHeaders = {
 export async function fetchAndEncodeImage(url: string) {
   const response = await fetch(url);
   const arrayBuffer = await response.arrayBuffer();
-  const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
   
+  const bytes = new Uint8Array(arrayBuffer);
+  let binary = '';
+  
+  // Process in 8KB chunks. 
+  // Large enough to be fast, small enough to bypass call stack & memory limits!
+  const chunkSize = 8192; 
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    // Grab a safe-sized slice of the array
+    const chunk = bytes.subarray(i, i + chunkSize);
+    
+    // Spread the small chunk safely
+    binary += String.fromCharCode(...chunk);
+  }
+  
+  const base64 = btoa(binary);
   const mimeType = url.toLowerCase().endsWith('png') ? 'image/png' : 'image/jpeg';
   
   return {
@@ -19,6 +33,7 @@ export async function fetchAndEncodeImage(url: string) {
     }
   };
 }
+
 
 export async function handleRequest(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
@@ -47,7 +62,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       }
     );
 
-    const originCoords = `SRID=4326;POINT(${lng} ${lat})`;
+    const originCoords = `POINT(${lng} ${lat})`;
 
     const { data: images, error: rpcError } = await supabaseAdmin.rpc('get_nearby_images', {
       origin_coords: originCoords,
@@ -55,16 +70,24 @@ export async function handleRequest(req: Request): Promise<Response> {
       limit_count: 3
     });
 
-    if (rpcError || !images || images.length === 0) {
-      throw new Error("Failed to fetch nearby images");
+    if (rpcError) {
+      console.error("CRITICAL POSTGRES ERROR:", rpcError);
+      throw new Error(`Database Error: ${rpcError.message}`);
     }
+
+    if (!images || images.length === 0) {
+      console.log(`No images found within 50m of ${lat}, ${lng}`);
+      throw new Error("No images found nearby");
+    }
+
+    console.log(`Found ${images.length} nearby images! Sending to Gemini...`);
 
     const geminiImageParts = await Promise.all(
       images.map((img: { image_url: string }) => fetchAndEncodeImage(img.image_url))
     );
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
 
     const geminiResponse = await fetch(geminiUrl, {
       method: 'POST',
@@ -106,10 +129,10 @@ export async function handleRequest(req: Request): Promise<Response> {
       .from('global_events')
       .insert({
         title: eventDetails.title,
-        type: eventDetails.type,
-        coords: originCoords, 
-        start_time: new Date().toISOString(), 
-        points_reward: 100 
+        event_type: eventDetails.type,
+        event_coords: originCoords, 
+        starts_at: new Date().toISOString(), 
+        points_value: 100 
       })
       .select()
       .single();
