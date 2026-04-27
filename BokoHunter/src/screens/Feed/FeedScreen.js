@@ -131,8 +131,19 @@ export default function FeedScreen() {
         if (incoming.success) incoming.data.forEach(r => ids.add(r.userId));
         setFriendUserIds(ids);
       })();
-    }, [loadPosts])
+    }, [loadPosts, fetchUntilPostFound])
   );
+
+  /** Flash a subtle highlight on the target post card */
+  function triggerHighlight(postId) {
+    setHighlightPostId(postId);
+    highlightAnim.setValue(1);
+    Animated.timing(highlightAnim, {
+      toValue: 0,
+      duration: 1500,
+      useNativeDriver: false,
+    }).start(() => setHighlightPostId(null));
+  }
 
   useEffect(() => {
     if (route.params?.checkInSuccess) {
