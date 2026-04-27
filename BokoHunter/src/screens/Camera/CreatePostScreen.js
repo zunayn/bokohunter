@@ -67,6 +67,17 @@ export default function CreatePostScreen() {
         return;
       }
 
+      if (location?.latitude && location?.longitude) {
+        console.log(`Triggering Spontaneous Event Check at: ${location.latitude}, ${location.longitude}`);
+        
+        supabase.functions.invoke('generate-spontaneous-event', {
+          body: { lat: location.latitude, lng: location.longitude }
+        }).then(({ data, error }) => {
+          if (error) console.error("Edge Function Error:", error);
+          if (data) console.log("Edge Function Success:", data);
+        });
+      }
+
       Alert.alert('Post Shared!', 'Your post is now live on the feed.');
       const parent = navigation.getParent();
       navigation.dispatch(
