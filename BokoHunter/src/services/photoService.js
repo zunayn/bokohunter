@@ -3,7 +3,7 @@ import { uploadImage } from './imageUploadService.js';
 
 
 export async function createPhotoRecord(photoData) {
-  const { user_id, image_url, timestamp, event_id, coords } = photoData;
+  const { photo_id, title, description, tags, user_id, coords, event_id } = postData;
 
   const row = { image_url, timestamp };
   if (user_id) row.user_id = user_id;
@@ -27,7 +27,15 @@ export async function createPhotoRecord(photoData) {
 export async function createPostRecord(postData) {
   const { photo_id, title, description, tags, user_id, coords } = postData;
 
-  const row = { photo_id, title, description: description || null, tags: tags || [] };
+  const row = { 
+    photo_id, 
+    title, 
+    description: description || null, 
+    tags: tags || [],
+    user_id,
+    coords,
+    event_id: event_id || null
+  };
   if (user_id) row.user_id = user_id;
   if (coords) row.coords = coords;
 
@@ -74,6 +82,7 @@ export async function submitPost(uri, metadata) {
     description: metadata.description,
     tags: metadata.tags,
     coords: coordsString,
+    event_id: metadata.event_id,
   });
   if (!postResult.success) {
     return { success: false, error: postResult.error };
