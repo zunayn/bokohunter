@@ -35,3 +35,26 @@ begin
     perform cron.unschedule('send-event-reminders-every-5min');
   end if;
 end $$;
+
+-- Run every 5 minutes; the function self-limits its work to events
+-- in the [now+15m, now+20m) window so each event is reminded once.
+-- Project URL is hardcoded (not a secret); the service-role key is
+-- read from Supabase Vault on every cron tick (see PREREQUISITES).
+select cron.schedule(
+  'send-event-reminders-every-5min',
+  '*/5 * * * *',
+  $$
+  select net.http_post(
+    url     := 'https://prhlcalowutixpzlksdd.supabase.co/functions/v1/send-event-reminders',
+    headers := jsonb_build_object(
+      'Content-Type',  'application/json',
+      'Authorization', 'Bearer ' || (
+        select decrypted_secret
+        from vault.decrypted_secrets
+        where name = 'cron_service_role_key'
+      )
+    ),
+    body    := jsonb_build_object('source', 'pg_cron')
+  );
+  $$
+);
