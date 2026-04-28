@@ -7,9 +7,12 @@ import { savePushToken } from '../../services/UserService';
 import { handleNotificationTap } from '../../utils/NotificationRouter';
 
 // ─── Mocks ───
+const mockAddNotification = jest.fn();
+
 jest.mock('expo-notifications', () => ({
     addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
     addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+    getLastNotificationResponseAsync: jest.fn(async () => null),
 }));
 
 jest.mock('../../utils/notificationSetup', () => ({
@@ -26,6 +29,11 @@ jest.mock('../../services/UserService', () => ({
 
 jest.mock('../../utils/NotificationRouter', () => ({
     handleNotificationTap: jest.fn(),
+    handleKilledStateTap: jest.fn(),
+}));
+
+jest.mock('../../context/NotificationContext', () => ({
+    useNotificationFeed: () => ({ addNotification: mockAddNotification }),
 }));
 
 describe('Notification Triggers – useNotifications', () => {

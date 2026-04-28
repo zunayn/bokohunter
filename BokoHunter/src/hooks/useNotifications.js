@@ -22,9 +22,23 @@ export const useNotifications = (userId) => {
     Notifications.getLastNotificationResponseAsync().then(response => {
       if (response) {
         console.log('[useNotifications] Killed-state tap detected on boot.');
-        // Persist to the in-app Alerts feed so the notification is visible
-        const { title, body, data } = response.notification.request.content;
-        addNotification({ title, body, data: data ?? {} });
+        // Only persist *recent* taps to avoid "ghost" alerts during dev reloads.
+        // Also use Expo's request identifier as a stable id to dedupe.
+        const n = response.notification;
+        const ageMs = n?.date ? (Date.now() - new Date(n.date).getTime()) : null;
+        const isRecent = typeof ageMs === 'number' ? ageMs >= 0 && ageMs < 10 * 60 * 1000 : true;
+        if (isRecent) {
+          const { title, body, data } = n.request.content;
+          addNotification({
+            id: n.request.identifier,
+            title,
+            body,
+            data: data ?? {},
+            receivedAt: n?.date ? new Date(n.date).toISOString() : undefined,
+          });
+        } else {
+          console.log('[useNotifications] Ignoring stale killed-state response (prevents ghost alert).');
+        }
         handleKilledStateTap(response);
       }
     });
@@ -46,14 +60,27 @@ export const useNotifications = (userId) => {
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       const { title, body, data } = notification.request.content;
       console.log('Foreground Arrival:', title);
-      addNotification({ title, body, data: data ?? {} });
+      addNotification({
+        id: notification.request.identifier,
+        title,
+        body,
+        data: data ?? {},
+        receivedAt: notification?.date ? new Date(notification.date).toISOString() : undefined,
+      });
     });
 
     // Response Listener — also persist to the feed for background/killed-state taps
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      const { title, body, data } = response.notification.request.content;
+      const n = response.notification;
+      const { title, body, data } = n.request.content;
       console.log('User Tapped with Data:', data);
-      addNotification({ title, body, data: data ?? {} });
+      addNotification({
+        id: n.request.identifier,
+        title,
+        body,
+        data: data ?? {},
+        receivedAt: n?.date ? new Date(n.date).toISOString() : undefined,
+      });
       handleNotificationTap(response);
     });
 

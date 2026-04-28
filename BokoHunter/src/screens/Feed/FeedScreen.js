@@ -136,7 +136,12 @@ export default function FeedScreen() {
 
   const highlightBg = highlightAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['transparent', colors.gold + '30'],
+    outputRange: ['transparent', colors.gold + '80'],
+  });
+
+  const highlightBorder = highlightAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['transparent', colors.gold],
   });
 
   return (
@@ -152,6 +157,8 @@ export default function FeedScreen() {
             style={highlightPostId === item.id ? {
               backgroundColor: highlightBg,
               borderRadius: 14,
+              borderWidth: 2,
+              borderColor: highlightBorder,
             } : undefined}
           >
             <FeedCard
