@@ -1,0 +1,25 @@
+/**
+ * send-event-reminders — BA-170 timed reminder dispatcher
+ *
+ * Invoked by pg_cron every 5 minutes. Finds events whose start time
+ * is in the next reminder window (~15 min out), looks up the users
+ * who RSVP'd via the event_rsvps table, fetches their Expo push
+ * tokens from `profiles`, and sends one reminder per token.
+ *
+ * Notes:
+ *   - The non-overlapping query window in eventReminderRepository
+ *     keeps accidental duplicates near zero. Stronger idempotency
+ *     (a `reminder_sent` flag on global_events) is BA-171.
+ *   - This function MUST be invoked with a valid Bearer JWT — the
+ *     cron job stores the service-role key in Supabase Vault and
+ *     passes it on every call.
+ */
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+import { getTokensByUserIds } from "../_shared/tokenRepository.ts";
+import { sendPushNotifications } from "../_shared/pushService.ts";
+import {
+  getEventsInReminderWindow,
+  getRsvpUserIdsForEvent,
+} from "./eventReminderRepository.ts";
