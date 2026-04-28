@@ -420,4 +420,19 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '500',
   },
+
+  // BA-169: Remind Me / RSVP pill
+  rsvpPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.maroon,
+    backgroundColor: 'rgba(80, 18, 20, 0.06)',
+    marginBottom: 12,
+  },
 });
