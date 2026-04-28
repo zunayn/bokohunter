@@ -50,8 +50,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const events = await getEventsNeedingReminder();
 
     if (events.length === 0) {
-      console.log("[send-event-reminders] No events in the reminder window.");
-      return json({ success: true, processed: 0, dispatched: 0, summaries: [] }, 200);
+      console.log("[send-event-reminders] No events needing reminders.");
+      return json(
+        { success: true, processed: 0, dispatched: 0, marked: 0, summaries: [] },
+        200,
+      );
     }
 
     const summaries: DispatchSummary[] = [];
