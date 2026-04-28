@@ -64,39 +64,55 @@ Deno.serve(async (req: Request): Promise<Response> => {
       let rsvpCount = 0;
       let tokenCount = 0;
       let ticketCount = 0;
+      let marked = false;
+      let perEventError: string | undefined;
 
-      const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
-      rsvpCount = rsvpUserIds.length;
+      try {
+        const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
+        rsvpCount = rsvpUserIds.length;
 
-      if (rsvpCount === 0) {
-        console.log(`[send-event-reminders] event ${event.id} has no RSVPs.`);
-      } else {
-        const tokens = await getTokensByUserIds(rsvpUserIds);
-        tokenCount = tokens.length;
-
-        if (tokenCount === 0) {
-          console.log(
-            `[send-event-reminders] event ${event.id} RSVPs have no push tokens.`,
-          );
+        if (rsvpCount === 0) {
+          console.log(`[send-event-reminders] event ${event.id} has no RSVPs.`);
         } else {
-          const minutesUntilStart = Math.max(
-            1,
-            Math.round((new Date(event.starts_at).getTime() - Date.now()) / 60_000),
-          );
+          const tokens = await getTokensByUserIds(rsvpUserIds);
+          tokenCount = tokens.length;
 
-          const result = await sendPushNotifications(
-            tokens,
-            `⏰ Reminder: ${event.title}`,
-            `Starts in about ${minutesUntilStart} minute${minutesUntilStart === 1 ? "" : "s"}. Get ready!`,
-            { type: "GO_TO_EVENT", eventId: event.id },
-          );
+          if (tokenCount === 0) {
+            console.log(
+              `[send-event-reminders] event ${event.id} RSVPs have no push tokens.`,
+            );
+          } else {
+            const minutesUntilStart = Math.max(
+              1,
+              Math.round((new Date(event.starts_at).getTime() - Date.now()) / 60_000),
+            );
 
-          ticketCount = result.ticketCount;
-          totalDispatched += ticketCount;
-          console.log(
-            `[send-event-reminders] dispatched ${ticketCount} for event ${event.id}.`,
-          );
+            const result = await sendPushNotifications(
+              tokens,
+              `⏰ Reminder: ${event.title}`,
+              `Starts in about ${minutesUntilStart} minute${minutesUntilStart === 1 ? "" : "s"}. Get ready!`,
+              { type: "GO_TO_EVENT", eventId: event.id },
+            );
+
+            ticketCount = result.ticketCount;
+            totalDispatched += ticketCount;
+            console.log(
+              `[send-event-reminders] dispatched ${ticketCount} for event ${event.id}.`,
+            );
+          }
         }
+
+        // BA-171: mark reminded regardless of whether anyone actually
+        // needed a push. If we don't, the next cron tick will re-query
+        // this row for the rest of its 20-minute lookahead window.
+        await markEventReminded(event.id);
+        marked = true;
+      } catch (err) {
+        perEventError = err instanceof Error ? err.message : String(err);
+        console.error(
+          `[send-event-reminders] event ${event.id} failed; will retry next tick:`,
+          perEventError,
+        );
       }
 
       summaries.push({
@@ -105,6 +121,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         rsvpCount,
         tokenCount,
         ticketCount,
+        marked,
+        ...(perEventError ? { error: perEventError } : {}),
       });
     }
 
