@@ -25,7 +25,7 @@ describe('NotificationRouter — handleNotificationTap', () => {
     handleNotificationTap(response);
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('Map', { eventId: 'abc-123' });
+    expect(navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Map', params: { eventId: 'abc-123' } });
   });
 
   it('routes \"GO_TO_REWARDS\" by forwarding the full data object as params', () => {
@@ -35,7 +35,7 @@ describe('NotificationRouter — handleNotificationTap', () => {
     handleNotificationTap(response);
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('Rewards', data);
+    expect(navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Rewards', params: data });
   });
 
   it('falls back to the Feed screen and warns when the type is unknown', () => {
@@ -45,7 +45,7 @@ describe('NotificationRouter — handleNotificationTap', () => {
     handleNotificationTap(response);
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('Feed');
+    expect(navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Feed', params: undefined });
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('No strategy for: GO_TO_MARS')
     );
@@ -60,6 +60,6 @@ describe('NotificationRouter — handleNotificationTap', () => {
     handleNotificationTap(response);
 
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('Feed', { scrollToPostId: 'post-456' });
+    expect(navigate).toHaveBeenCalledWith('MainTabs', { screen: 'Feed', params: { scrollToPostId: 'post-456' } });
   });
 });
