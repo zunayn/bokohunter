@@ -21,3 +21,6 @@ create table if not exists public.event_rsvps (
 
   constraint event_rsvps_unique_pair unique (event_id, user_id)
 );
+
+create index if not exists idx_event_rsvps_event on public.event_rsvps(event_id);
+create index if not exists idx_event_rsvps_user  on public.event_rsvps(user_id);
