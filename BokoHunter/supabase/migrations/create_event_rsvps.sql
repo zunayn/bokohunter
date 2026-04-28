@@ -38,3 +38,7 @@ create policy "Users can view their own RSVPs"
 create policy "Users can RSVP for themselves"
   on public.event_rsvps for insert
   with check (auth.uid() = user_id);
+
+create policy "Users can cancel their own RSVPs"
+  on public.event_rsvps for delete
+  using (auth.uid() = user_id);
