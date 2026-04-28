@@ -36,7 +36,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed. Use POST." }, 405);
   }
-  return json({ success: true, processed: 0, dispatched: 0, summaries: [] }, 200);
+
+  try {
+    const events = await getEventsInReminderWindow();
+
+    if (events.length === 0) {
+      console.log("[send-event-reminders] No events in the reminder window.");
+      return json({ success: true, processed: 0, dispatched: 0, summaries: [] }, 200);
+    }
+
+    const summaries: DispatchSummary[] = [];
+    let totalDispatched = 0;
+
+    for (const event of events) {
+      const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
+    }
+
+    return json(
+      { success: true, processed: events.length, dispatched: totalDispatched, summaries },
+      200,
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Internal server error";
+    console.error("[send-event-reminders] Unhandled error:", message);
+    return json({ error: message }, 500);
+  }
 });
 
 function json(body: unknown, status: number): Response {
