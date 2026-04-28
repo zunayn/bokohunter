@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import SnapchatTopBar from '../../components/SnapchatTopBar';
 import { colors } from '../../theme/colors';
 import { useMapEvents } from './hooks/useMapEvents';
+import { useLocation } from './hooks/useLocation';
 import SelectedEventCard from './components/SelectedEventCard';
 // import MapLegend from './components/MapLegend';
 import { getMarkerColorByType } from './utils/mapEventColors';
@@ -22,6 +23,7 @@ import CompletedEventContext from '../../context/CompletedEventContext';
 export default function MapScreen() {
   const { user } = useContext(UserContext);
   const events = useMapEvents();
+  const userLocation = useLocation();
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const { completedEvents } = useContext(CompletedEventContext);
@@ -138,7 +140,7 @@ export default function MapScreen() {
 
 
   const mapRef = useRef(null);
-  const [userLocation, setUserLocation] = useState(null);
+
   const [isSatellite, setIsSatellite] = useState(true);
 
   const { addPoints } = useContext(UserContext);
@@ -250,10 +252,7 @@ useEffect(() => {
   customMapStyle={customMapStyleArray}
   showsUserLocation={true}
   showsMyLocationButton={true}
-  onUserLocationChange={(event) => {
-    // Continuously update the userLocation state as they move
-    setUserLocation(event.nativeEvent.coordinate);
-  }}
+  
   initialRegion={{
     latitude: 29.8883,
     longitude: -97.9384,
