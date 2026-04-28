@@ -26,8 +26,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { getTokensByUserIds } from "../_shared/tokenRepository.ts";
 import { sendPushNotifications } from "../_shared/pushService.ts";
 import {
-  getEventsInReminderWindow,
+  getEventsNeedingReminder,
   getRsvpUserIdsForEvent,
+  markEventReminded,
 } from "./eventReminderRepository.ts";
 
 interface DispatchSummary {
@@ -36,6 +37,8 @@ interface DispatchSummary {
   rsvpCount: number;
   tokenCount: number;
   ticketCount: number;
+  marked: boolean;
+  error?: string;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -44,7 +47,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const events = await getEventsInReminderWindow();
+    const events = await getEventsNeedingReminder();
 
     if (events.length === 0) {
       console.log("[send-event-reminders] No events in the reminder window.");
