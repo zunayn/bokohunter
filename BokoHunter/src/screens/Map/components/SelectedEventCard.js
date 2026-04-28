@@ -79,6 +79,26 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
     }
   }, [event]);
 
+  // BA-169: when an event is selected, look up whether the current user
+  // has already RSVP'd so the pill reflects the truth on first paint.
+  useEffect(() => {
+    if (!event || !userId) {
+      setIsRsvpd(false);
+      return;
+    }
+
+    const loadRsvp = async () => {
+      const { data } = await supabase
+        .from('event_rsvps')
+        .select('id')
+        .eq('event_id', event.id)
+        .eq('user_id', userId)
+        .maybeSingle();
+      setIsRsvpd(!!data);
+    };
+    loadRsvp();
+  }, [event?.id, userId]);
+
   if (!event) return null;
 
   const EVENT_RADIUS_METERS = event.radius;
