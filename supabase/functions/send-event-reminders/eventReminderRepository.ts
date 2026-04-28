@@ -61,3 +61,19 @@ export async function getEventsInReminderWindow(): Promise<UpcomingEvent[]> {
   }
   return (data ?? []) as UpcomingEvent[];
 }
+
+/**
+ * Returns the user IDs that RSVP'd for the given event.
+ */
+export async function getRsvpUserIdsForEvent(eventId: string): Promise<string[]> {
+  const supabase = getAdminClient();
+  const { data, error } = await supabase
+    .from("event_rsvps")
+    .select("user_id")
+    .eq("event_id", eventId);
+
+  if (error) {
+    throw new Error(`Failed to fetch RSVPs for event ${eventId}: ${error.message}`);
+  }
+  return (data ?? []).map((row: { user_id: string }) => row.user_id);
+}
