@@ -376,13 +376,6 @@ useEffect(() => {
             const locationPoint = `SRID=4326;POINT(${currentLng} ${currentLat})`;
             
             // Prepare metadata for the post
-            const postMetadata = {
-              user_id: user.id,
-              event_id: checkedInEvent.id,
-              title: title || `Checked in at ${checkedInEvent.title}`,
-              description: description || '',
-              tags: ['check-in', checkedInEvent.eventType],
-            };
             
             const photoResult = await createPhotoRecord({
               user_id: user.id,
@@ -396,11 +389,16 @@ useEffect(() => {
               return;
             }
 
-            // Upload post to Supabse
-            const result = await submitPost(checkedInEvent.image_url, postMetadata);
+            const postResult = await createPostRecord({
+              photo_id: photoResult.data.id,
+              user_id: user.id,
+              title: title || `Checked in at ${checkedInEvent.title}`,
+              description: description || '',
+              tags: ['check-in', checkedInEvent.eventType],
+            });
 
-            if (!result.success) {
-              console.error("Error submitting post:", result.error);
+            if (!postResult.success) {
+              console.error("Error creating post record:", postResult.error);
               return;
             }
 
