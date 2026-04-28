@@ -2,7 +2,7 @@ import { navigate, navigateWhenReady } from './NavigationRef';
 
 const routeStrategies = {
   'GO_TO_MAP': (data) => navigate('Map', { eventId: data?.eventId }),
-  'GO_TO_FEED': (data) => navigate('Feed', data),
+  'GO_TO_FEED': (data) => navigate('Feed', { scrollToPostId: data?.postId }),
   'GO_TO_REWARDS': (data) => navigate('Rewards', data),
   'GO_TO_PROFILE': (data) => navigate('Profile', data),
   'GO_TO_CAMERA': (data) => navigate('Camera', data),
@@ -39,7 +39,7 @@ export const handleKilledStateTap = (response) => {
 
   const killedStateStrategies = {
     'GO_TO_MAP':     (data) => navigateWhenReady('Map', { eventId: data?.eventId }),
-    'GO_TO_FEED':    (data) => navigateWhenReady('Feed', data),
+    'GO_TO_FEED':    (data) => navigateWhenReady('Feed', { scrollToPostId: data?.postId }),
     'GO_TO_REWARDS': (data) => navigateWhenReady('Rewards', data),
     'GO_TO_PROFILE': (data) => navigateWhenReady('Profile', data),
     'GO_TO_CAMERA':  (data) => navigateWhenReady('Camera', data),

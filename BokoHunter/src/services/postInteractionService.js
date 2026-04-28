@@ -1,8 +1,8 @@
 import { supabase } from '../../supabase.js';
 
 async function getAuthUserId() {
-  const { data: { user } } = await supabase.auth.getUser();
-  return user?.id ?? null;
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.user?.id ?? null;
 }
 
 export async function toggleLike(postId, currentlyLiked) {
@@ -39,15 +39,7 @@ export async function toggleLike(postId, currentlyLiked) {
   return { success: true, liked: true };
 }
 
-export async function fetchLikeCount(postId) {
-  const { count, error } = await supabase
-    .from('likes')
-    .select('id', { count: 'exact', head: true })
-    .eq('post_id', postId);
 
-  if (error) return { success: false, error: error.message };
-  return { success: true, count: count ?? 0 };
-}
 
 export async function addComment(postId, content) {
   const userId = await getAuthUserId();

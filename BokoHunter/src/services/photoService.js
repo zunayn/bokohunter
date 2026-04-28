@@ -77,16 +77,16 @@ export async function submitPost(uri, metadata) {
   return { success: true, data: { photo: photoResult.data, post: postResult.data } };
 }
 
-const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_PAGE_SIZE = 10;
 
-export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
+export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE, currentUserId = null) {
   const from = page * pageSize;
   const to = from + pageSize - 1;
 
   const { data, error, count } = await supabase
     .from('posts')
     .select(
-      'id, title, description, tags, created_at, user_id, profiles(username, display_name), photos(image_url, user_id)',
+      'id, title, description, tags, created_at, user_id, profiles(username, display_name), photos(image_url, user_id), likes(count)',
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
@@ -96,9 +96,17 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
     return { success: false, error: error.message };
   }
 
-  const posts = data.map(post => {
+  const postIds = [];
+  const posts = [];
+
+  for (let i = 0; i < data.length; i++) {
+    const post = data[i];
+    postIds.push(post.id);
+    
     const uid = post.user_id ?? post.photos?.user_id ?? null;
-    return {
+    const likeCount = post.likes?.[0]?.count ?? 0;
+    
+    posts.push({
       id: post.id,
       title: post.title,
       description: post.description,
@@ -108,8 +116,27 @@ export async function fetchPosts(page = 0, pageSize = DEFAULT_PAGE_SIZE) {
       username: post.profiles?.username ?? null,
       displayName: post.profiles?.display_name ?? null,
       createdAt: post.created_at,
-    };
-  });
+      likeCount,
+      userLiked: false // Default to false
+    });
+  }
+
+  if (currentUserId && postIds.length > 0) {
+    const { data: likesData, error: likesError } = await supabase
+      .from('likes')
+      .select('post_id')
+      .eq('user_id', currentUserId)
+      .in('post_id', postIds);
+
+    if (!likesError && likesData) {
+      const userLikedSet = new Set(likesData.map(l => l.post_id));
+      for (let i = 0; i < posts.length; i++) {
+        if (userLikedSet.has(posts[i].id)) {
+          posts[i].userLiked = true;
+        }
+      }
+    }
+  }
 
   return { success: true, data: posts, hasMore: to < count - 1 };
 }

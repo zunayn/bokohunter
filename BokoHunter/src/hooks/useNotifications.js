@@ -22,6 +22,9 @@ export const useNotifications = (userId) => {
     Notifications.getLastNotificationResponseAsync().then(response => {
       if (response) {
         console.log('[useNotifications] Killed-state tap detected on boot.');
+        // Persist to the in-app Alerts feed so the notification is visible
+        const { title, body, data } = response.notification.request.content;
+        addNotification({ title, body, data: data ?? {} });
         handleKilledStateTap(response);
       }
     });
@@ -46,10 +49,11 @@ export const useNotifications = (userId) => {
       addNotification({ title, body, data: data ?? {} });
     });
 
-    // Response Listener
+    // Response Listener — also persist to the feed for background/killed-state taps
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      const data = response.notification.request.content.data;
+      const { title, body, data } = response.notification.request.content;
       console.log('User Tapped with Data:', data);
+      addNotification({ title, body, data: data ?? {} });
       handleNotificationTap(response);
     });
 

@@ -13,7 +13,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import {
   toggleLike,
-  fetchLikeCount,
   fetchCommentCount,
   fetchComments,
   addComment,
@@ -110,7 +109,7 @@ export default function FeedCard({ post, currentUserId, isFriend, onFriendReques
         ) : null}
 
         <View style={styles.actionRow}>
-          <LikeButton postId={post.id} />
+          <LikeButton postId={post.id} initialCount={post.likeCount ?? 0} initialLiked={post.userLiked ?? false} />
           <TouchableOpacity
             style={styles.commentToggleRow}
             onPress={() => setShowComments(prev => !prev)}
@@ -133,20 +132,14 @@ export default function FeedCard({ post, currentUserId, isFriend, onFriendReques
   );
 }
 
-function LikeButton({ postId }) {
-  const [liked, setLiked] = useState(false);
-  const [count, setCount] = useState(0);
+function LikeButton({ postId, initialCount, initialLiked }) {
+  const [liked, setLiked] = useState(initialLiked);
+  const [count, setCount] = useState(initialCount);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchLikeCount(postId);
-      if (result.success && !cancelled) {
-        setCount(result.count);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [postId]);
+    setLiked(initialLiked);
+    setCount(initialCount);
+  }, [initialCount, initialLiked]);
 
   async function handlePress() {
     const prevLiked = liked;
