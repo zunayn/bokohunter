@@ -61,32 +61,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let totalDispatched = 0;
 
     for (const event of events) {
-      const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
+      let rsvpCount = 0;
+      let tokenCount = 0;
+      let ticketCount = 0;
 
-      if (rsvpUserIds.length === 0) {
+      const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
+      rsvpCount = rsvpUserIds.length;
+
+      if (rsvpCount === 0) {
         console.log(`[send-event-reminders] event ${event.id} has no RSVPs; skipping.`);
         summaries.push({
           eventId: event.id,
           title: event.title,
-          rsvpCount: 0,
-          tokenCount: 0,
-          ticketCount: 0,
+          rsvpCount,
+          tokenCount,
+          ticketCount,
         });
         continue;
       }
 
       const tokens = await getTokensByUserIds(rsvpUserIds);
+      tokenCount = tokens.length;
 
-      if (tokens.length === 0) {
+      if (tokenCount === 0) {
         console.log(
           `[send-event-reminders] event ${event.id} RSVPs have no push tokens; skipping.`,
         );
         summaries.push({
           eventId: event.id,
           title: event.title,
-          rsvpCount: rsvpUserIds.length,
-          tokenCount: 0,
-          ticketCount: 0,
+          rsvpCount,
+          tokenCount,
+          ticketCount,
         });
         continue;
       }
@@ -103,17 +109,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         { type: "GO_TO_EVENT", eventId: event.id },
       );
 
-      totalDispatched += result.ticketCount;
+      ticketCount = result.ticketCount;
+      totalDispatched += ticketCount;
       summaries.push({
         eventId: event.id,
         title: event.title,
-        rsvpCount: rsvpUserIds.length,
-        tokenCount: tokens.length,
-        ticketCount: result.ticketCount,
+        rsvpCount,
+        tokenCount,
+        ticketCount,
       });
 
       console.log(
-        `[send-event-reminders] dispatched ${result.ticketCount} for event ${event.id}.`,
+        `[send-event-reminders] dispatched ${ticketCount} for event ${event.id}.`,
       );
     }
 
