@@ -85,3 +85,26 @@ export async function getRsvpUserIdsForEvent(eventId: string): Promise<string[]>
   }
   return (data ?? []).map((row: { user_id: string }) => row.user_id);
 }
+
+/**
+ * BA-171: marks the event as reminded so subsequent cron sweeps skip
+ * it. Call this after a dispatch attempt (success, no-RSVP, or
+ * no-token) to enforce exactly-once delivery semantics.
+ *
+ * Marking AFTER dispatch (rather than before) means that a transient
+ * push-API failure leaves the row unmarked and the next cron tick
+ * will retry. The trade-off is that a rare DB blip during the mark
+ * itself can permit a duplicate on the next tick — acceptable, since
+ * "duplicate reminder" is far less harmful than "silent miss".
+ */
+export async function markEventReminded(eventId: string): Promise<void> {
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("global_events")
+    .update({ reminder_sent: true })
+    .eq("id", eventId);
+
+  if (error) {
+    throw new Error(`Failed to mark reminder_sent for ${eventId}: ${error.message}`);
+  }
+}
