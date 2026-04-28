@@ -435,4 +435,19 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(80, 18, 20, 0.06)',
     marginBottom: 12,
   },
+  rsvpPillActive: {
+    backgroundColor: colors.maroon,
+    borderColor: colors.maroon,
+  },
+  rsvpPillDisabled: {
+    opacity: 0.45,
+  },
+  rsvpText: {
+    color: colors.maroon,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  rsvpTextActive: {
+    color: colors.white,
+  },
 });
