@@ -21,3 +21,17 @@
 -- This migration also stores the project's API URL as a database
 -- setting so the cron call doesn't hard-code the project ref.
 -- ============================================================
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+-- Drop any previously-scheduled job with the same name so this
+-- migration is safe to re-apply.
+do $$
+begin
+  if exists (
+    select 1 from cron.job where jobname = 'send-event-reminders-every-5min'
+  ) then
+    perform cron.unschedule('send-event-reminders-every-5min');
+  end if;
+end $$;
