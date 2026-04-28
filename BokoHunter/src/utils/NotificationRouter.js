@@ -1,12 +1,15 @@
 import { navigate, navigateWhenReady } from './NavigationRef';
 
+const toTab = (screen, params) => navigate('MainTabs', { screen, params });
+const toTabWhenReady = (screen, params) => navigateWhenReady('MainTabs', { screen, params });
+
 const routeStrategies = {
-  'GO_TO_MAP': (data) => navigate('Map', { eventId: data?.eventId }),
-  'GO_TO_FEED': (data) => navigate('Feed', { scrollToPostId: data?.postId }),
-  'GO_TO_REWARDS': (data) => navigate('Rewards', data),
-  'GO_TO_PROFILE': (data) => navigate('Profile', data),
-  'GO_TO_CAMERA': (data) => navigate('Camera', data),
-  'GO_TO_EVENT': (data) => navigate('Alerts', data),
+  'GO_TO_MAP': (data) => toTab('Map', { eventId: data?.eventId }),
+  'GO_TO_FEED': (data) => toTab('Feed', { scrollToPostId: data?.postId }),
+  'GO_TO_REWARDS': (data) => toTab('Rewards', data),
+  'GO_TO_PROFILE': (data) => toTab('Profile', data),
+  'GO_TO_CAMERA': (data) => toTab('Camera', data),
+  'GO_TO_EVENT': (data) => toTab('Alerts', data),
 };
 
 
@@ -22,7 +25,7 @@ export const handleNotificationTap = (response) => {
     executeStrategy(data);
   } else {
     console.warn(`[NotificationRouter] No strategy for: ${type}. Defaulting to Feed.`);
-    navigate('Feed'); // Safety fallback
+    toTab('Feed'); // Safety fallback
   }
 };
 
@@ -38,12 +41,12 @@ export const handleKilledStateTap = (response) => {
   console.log(`[NotificationRouter] Killed-state tap detected. Type: ${type}`);
 
   const killedStateStrategies = {
-    'GO_TO_MAP':     (data) => navigateWhenReady('Map', { eventId: data?.eventId }),
-    'GO_TO_FEED':    (data) => navigateWhenReady('Feed', { scrollToPostId: data?.postId }),
-    'GO_TO_REWARDS': (data) => navigateWhenReady('Rewards', data),
-    'GO_TO_PROFILE': (data) => navigateWhenReady('Profile', data),
-    'GO_TO_CAMERA':  (data) => navigateWhenReady('Camera', data),
-    'GO_TO_EVENT':   (data) => navigateWhenReady('Alerts', data),
+    'GO_TO_MAP':     (data) => toTabWhenReady('Map', { eventId: data?.eventId }),
+    'GO_TO_FEED':    (data) => toTabWhenReady('Feed', { scrollToPostId: data?.postId }),
+    'GO_TO_REWARDS': (data) => toTabWhenReady('Rewards', data),
+    'GO_TO_PROFILE': (data) => toTabWhenReady('Profile', data),
+    'GO_TO_CAMERA':  (data) => toTabWhenReady('Camera', data),
+    'GO_TO_EVENT':   (data) => toTabWhenReady('Alerts', data),
   };
 
   const executeStrategy = killedStateStrategies[type];
@@ -52,6 +55,6 @@ export const handleKilledStateTap = (response) => {
     executeStrategy(data);
   } else {
     console.warn(`[NotificationRouter] No killed-state strategy for: ${type}. Defaulting to Feed.`);
-    navigateWhenReady('Feed');
+    toTabWhenReady('Feed');
   }
 };

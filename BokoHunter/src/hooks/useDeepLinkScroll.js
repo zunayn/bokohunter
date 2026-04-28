@@ -18,6 +18,7 @@ export default function useDeepLinkScroll({
 }) {
   const [highlightPostId, setHighlightPostId] = useState(null);
   const highlightAnim = useRef(new Animated.Value(0)).current;
+  const pendingScrollRef = useRef(null);
 
   const fetchUntilPostFound = useCallback(async (targetPostId, currentPosts, startPage) => {
     let allPosts = [...currentPosts];
@@ -53,28 +54,36 @@ export default function useDeepLinkScroll({
     }).start(() => setHighlightPostId(null));
   }
 
-  // Handle Deep-Link Scrolling
+  // Capture scrollToPostId into a ref immediately so it survives
+  // the re-renders caused by useFocusEffect's loadPosts(0) cycle.
   useEffect(() => {
     const scrollToPostId = route.params?.scrollToPostId;
+    if (scrollToPostId) {
+      pendingScrollRef.current = scrollToPostId;
+      navigation.setParams({ scrollToPostId: undefined });
+    }
+  }, [route.params?.scrollToPostId, navigation]);
+
+  // Once loading finishes and posts are available, process the pending scroll.
+  useEffect(() => {
+    const scrollToPostId = pendingScrollRef.current;
     if (!scrollToPostId || loading || posts.length === 0) return;
 
     let targetIndex = posts.findIndex(p => p.id === scrollToPostId);
 
     if (targetIndex !== -1) {
-      // Post found locally
-      navigation.setParams({ scrollToPostId: undefined });
+      pendingScrollRef.current = null;
       setTimeout(() => {
         flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true, viewPosition: 0.3 });
         triggerHighlight(scrollToPostId);
       }, 400);
     } else if (hasMore && !loadingMore) {
-      // Need to fetch more pages to find it
+      pendingScrollRef.current = null;
       fetchUntilPostFound(scrollToPostId, posts, page).then(found => {
-        navigation.setParams({ scrollToPostId: undefined });
         if (found.index !== -1) {
           setPosts(found.posts);
           setPage(Math.ceil(found.posts.length / DEFAULT_PAGE_SIZE) - 1);
-          setHasMore(found.posts.length < 43); // approximate
+          setHasMore(found.posts.length < 43);
           setTimeout(() => {
             flatListRef.current?.scrollToIndex({ index: found.index, animated: true, viewPosition: 0.3 });
             triggerHighlight(scrollToPostId);
@@ -82,7 +91,7 @@ export default function useDeepLinkScroll({
         }
       });
     }
-  }, [route.params?.scrollToPostId, loading, posts, hasMore, loadingMore, page, fetchUntilPostFound, navigation, flatListRef, setPosts, setPage, setHasMore]);
+  }, [loading, posts, hasMore, loadingMore, page, fetchUntilPostFound, flatListRef, setPosts, setPage, setHasMore]);
 
   return {
     highlightPostId,
