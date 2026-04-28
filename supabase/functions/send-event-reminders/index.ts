@@ -1,10 +1,15 @@
 /**
  * send-event-reminders — BA-170 timed reminder dispatcher
+ *                       + BA-171 exactly-once delivery
  *
- * Invoked by pg_cron every 5 minutes. Finds events whose start time
- * is in the next reminder window (~15 min out), looks up the users
- * who RSVP'd via the event_rsvps table, fetches their Expo push
- * tokens from `profiles`, and sends one reminder per token.
+ * Invoked by pg_cron every 5 minutes. For each event that is starting
+ * soon and hasn't been reminded yet, this function:
+ *
+ *   1. Loads the RSVP list (event_rsvps).
+ *   2. Resolves Expo push tokens (profiles.expo_push_token).
+ *   3. Sends a single batched push via the Expo Push API.
+ *   4. Marks `global_events.reminder_sent = true` so the same row is
+ *      never processed again on a subsequent cron sweep.
  *
  * Notes:
  *   - The non-overlapping query window in eventReminderRepository
