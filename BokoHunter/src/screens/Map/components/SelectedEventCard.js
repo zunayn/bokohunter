@@ -116,6 +116,27 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
     };
   }, [event?.id, userId]);
 
+  // BA-169: optimistic create — flip the UI immediately, then write the
+  // row. RLS guarantees a user can only insert their own RSVP rows.
+  const handleToggleRsvp = async () => {
+    if (!event || !userId || rsvpLoading || rsvpInitializing || isRsvpd) return;
+
+    setIsRsvpd(true);
+    setRsvpLoading(true);
+
+    try {
+      const { error } = await supabase
+        .from('event_rsvps')
+        .insert([{ event_id: event.id, user_id: userId }]);
+      if (error) throw error;
+    } catch (err) {
+      console.warn('SelectedEventCard: RSVP toggle failed:', err?.message ?? err);
+      setIsRsvpd(false);
+    } finally {
+      setRsvpLoading(false);
+    }
+  };
+
   if (!event) return null;
 
   const EVENT_RADIUS_METERS = event.radius;
