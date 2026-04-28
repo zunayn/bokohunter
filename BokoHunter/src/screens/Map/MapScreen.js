@@ -19,6 +19,7 @@ import CheckInModal from './components/CheckInModal';
 import { supabase } from '../../../supabase';
 import CompletedEventContext from '../../context/CompletedEventContext';
 import { submitPost } from '../../services/photoService';
+import { createPhotoRecord, createPostRecord } from '../../services/photoService';
 
 
 export default function MapScreen() {
@@ -382,6 +383,26 @@ useEffect(() => {
               description: description || '',
               tags: ['check-in', checkedInEvent.eventType],
             };
+            
+            const photoResult = await createPhotoRecord({
+              user_id: user.id,
+              image_url: 'https://via.placeholder.com/600x400.png?text=Check-In+Photo', // Placeholder image URL
+              event_id: checkedInEvent.id,
+              timestamp: new Date().toISOString(),
+            });
+
+            if (!photoResult.success) {
+              console.error("Error creating photo record:", photoResult.error);
+              return;
+            }
+
+            // Upload post to Supabse
+            const result = await submitPost(checkedInEvent.image_url, postMetadata);
+
+            if (!result.success) {
+              console.error("Error submitting post:", result.error);
+              return;
+            }
 
             // 2. Update the attendee list in Supabase
             if (checkedInEvent?.id) {
