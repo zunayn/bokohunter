@@ -6,13 +6,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { getCurrentLocation, getLocationPermission } from '../../../services/locationService';
 import { getDistanceInMeters } from '../../../models/Location';
 import CompletedEventContext from '../../../context/CompletedEventContext';
+import UserContext from '../../../context/UserContext';
+import { supabase } from '../../../../supabase';
 
 export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   const slideAnim = useRef(new Animated.Value(400)).current;
   const [isWithinRadius, setIsWithinRadius] = useState(false);
   const [locationLoading, setLocationLoading] = useState(true);
-  
+
+  // BA-169: RSVP state for the "Remind Me" pill
+  const [isRsvpd, setIsRsvpd] = useState(false);
+  const [rsvpInitializing, setRsvpInitializing] = useState(false);
+  const [rsvpLoading, setRsvpLoading] = useState(false);
+
+  const { session } = useContext(UserContext);
+  const userId = session?.user?.id ?? null;
+
   // Safely access CompletedEventContext - may be undefined if not wrapped in provider
   const { completedEvents } = useContext(CompletedEventContext);
   if (!completedEvents) {
@@ -68,6 +78,74 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
       checkUserProximity();
     }
   }, [event]);
+
+  // BA-169: when an event is selected, look up whether the current user
+  // has already RSVP'd so the pill reflects the truth on first paint.
+  useEffect(() => {
+    if (!event || !userId) {
+      setIsRsvpd(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadRsvp = async () => {
+      setRsvpInitializing(true);
+      try {
+        const { data, error } = await supabase
+          .from('event_rsvps')
+          .select('id')
+          .eq('event_id', event.id)
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (cancelled) return;
+        if (error) {
+          console.warn('SelectedEventCard: failed to load RSVP state:', error.message);
+          setIsRsvpd(false);
+        } else {
+          setIsRsvpd(!!data);
+        }
+      } finally {
+        if (!cancelled) setRsvpInitializing(false);
+      }
+    };
+
+    loadRsvp();
+    return () => {
+      cancelled = true;
+    };
+  }, [event?.id, userId]);
+
+  // BA-169: optimistic toggle — flip the UI immediately, then write/delete
+  // the row. RLS guarantees a user can only affect their own rows.
+  const handleToggleRsvp = async () => {
+    if (!event || !userId || rsvpLoading || rsvpInitializing) return;
+
+    const next = !isRsvpd;
+    setIsRsvpd(next);
+    setRsvpLoading(true);
+
+    try {
+      if (next) {
+        const { error } = await supabase
+          .from('event_rsvps')
+          .insert([{ event_id: event.id, user_id: userId }]);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('event_rsvps')
+          .delete()
+          .eq('event_id', event.id)
+          .eq('user_id', userId);
+        if (error) throw error;
+      }
+    } catch (err) {
+      console.warn('SelectedEventCard: RSVP toggle failed:', err?.message ?? err);
+      setIsRsvpd(!next);
+    } finally {
+      setRsvpLoading(false);
+    }
+  };
 
   if (!event) return null;
 
@@ -199,6 +277,36 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
             You: {userLocation ? `${userLocation.latitude.toFixed(4)}, ${userLocation.longitude.toFixed(4)}` : 'Unknown'}
           </Text>
         </View>
+
+        {/* BA-169: Remind Me / RSVP toggle. Disabled when the event has ended
+            or the user isn't authenticated. Optimistic UI flips instantly. */}
+        <TouchableOpacity
+          style={[
+            styles.rsvpPill,
+            isRsvpd && styles.rsvpPillActive,
+            (status.isEnded || !userId) && styles.rsvpPillDisabled,
+          ]}
+          disabled={!userId || status.isEnded || rsvpLoading || rsvpInitializing}
+          onPress={handleToggleRsvp}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name={isRsvpd ? 'notifications' : 'notifications-outline'}
+            size={16}
+            color={isRsvpd ? colors.white : colors.maroon}
+          />
+          <Text style={[styles.rsvpText, isRsvpd && styles.rsvpTextActive]}>
+            {!userId
+              ? 'Sign in to RSVP'
+              : rsvpInitializing
+                ? 'Checking…'
+                : rsvpLoading
+                  ? 'Saving…'
+                  : isRsvpd
+                    ? 'Reminder On'
+                    : 'Remind Me'}
+          </Text>
+        </TouchableOpacity>
 
         {/* Disable Check-In button if event has ended or user is not within radius or already checked in */}
         <TouchableOpacity 
@@ -341,5 +449,35 @@ const styles = StyleSheet.create({
     color: colors.slate,
     fontSize: 11,
     fontWeight: '500',
+  },
+
+  // BA-169: Remind Me / RSVP pill
+  rsvpPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.maroon,
+    backgroundColor: 'rgba(80, 18, 20, 0.06)',
+    marginBottom: 12,
+  },
+  rsvpPillActive: {
+    backgroundColor: colors.maroon,
+    borderColor: colors.maroon,
+  },
+  rsvpPillDisabled: {
+    opacity: 0.45,
+  },
+  rsvpText: {
+    color: colors.maroon,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  rsvpTextActive: {
+    color: colors.white,
   },
 });
