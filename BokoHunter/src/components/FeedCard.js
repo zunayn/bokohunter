@@ -191,6 +191,8 @@ function CommentSection({ postId }) {
     if (result.success) {
       setComments(prev => [result.data, ...prev]);
       setText('');
+    } else {
+      Alert.alert('Comment failed', result.error || 'Could not post comment.');
     }
     setSubmitting(false);
   }
@@ -245,7 +247,9 @@ function CommentSection({ postId }) {
           <View key={c.id} style={styles.commentItem}>
             <View style={styles.commentHeader}>
               <Ionicons name="person-circle-outline" size={16} color={colors.slate + '90'} />
-              <Text style={styles.commentAuthor}>Anonymous</Text>
+              <Text style={styles.commentAuthor}>
+                {c.profiles?.display_name || c.profiles?.username || 'Anonymous'}
+              </Text>
               <Text style={styles.commentTime}>{formatTime(c.created_at)}</Text>
             </View>
             <Text style={styles.commentText}>{c.content}</Text>
