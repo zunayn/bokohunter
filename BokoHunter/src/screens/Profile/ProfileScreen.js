@@ -4,12 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import { supabase } from '../../../supabase';
+import CompletedEventContext from '../../context/CompletedEventContext';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
   const { session, currentPoints, allTimePoints, isLoaded } = useContext(UserContext);
   const [profile, setProfile] = useState(null);
+
+  const { completedEvents } = useContext(CompletedEventContext);
 
   useEffect(() => {
     if (!session?.user?.id) return;
