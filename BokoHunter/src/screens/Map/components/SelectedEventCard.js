@@ -296,7 +296,15 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
             color={isRsvpd ? colors.white : colors.maroon}
           />
           <Text style={[styles.rsvpText, isRsvpd && styles.rsvpTextActive]}>
-            {isRsvpd ? 'Reminder On' : 'Remind Me'}
+            {!userId
+              ? 'Sign in to RSVP'
+              : rsvpInitializing
+                ? 'Checking…'
+                : rsvpLoading
+                  ? 'Saving…'
+                  : isRsvpd
+                    ? 'Reminder On'
+                    : 'Remind Me'}
           </Text>
         </TouchableOpacity>
 
