@@ -27,7 +27,7 @@ export const watchLocation = async (onLocationUpdate) => {
         {
             accuracy: Location.Accuracy.Balanced,
             distanceInterval: 5, // Update every 5 meters
-            timeInterval: 20000, // Update every 20 seconds (10,000 miliseconds)
+            timeInterval: 20000, // Update every 20 seconds (20,000 miliseconds)
         },
         (location) => {
             const { latitude, longitude } = location.coords;
