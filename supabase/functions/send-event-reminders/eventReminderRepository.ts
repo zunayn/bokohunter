@@ -22,9 +22,14 @@ export interface UpcomingEvent {
   starts_at: string;
 }
 
-/** Window boundaries (in minutes from "now"). */
-export const REMINDER_WINDOW_START_MINUTES = 15;
-export const REMINDER_WINDOW_END_MINUTES = 20;
+/**
+ * How far ahead, in minutes, an event must start to be considered
+ * "upcoming" by the cron. With BA-171's `reminder_sent` flag we can
+ * safely widen this beyond the original BA-170 [+15, +20) window: a
+ * single missed cron tick now means the event still goes out at the
+ * next sweep instead of being silently skipped forever.
+ */
+export const REMINDER_LOOKAHEAD_MINUTES = 20;
 
 function getAdminClient(): SupabaseClient {
   // Production: Supabase auto-injects SUPABASE_*; local dev uses SB_*.
