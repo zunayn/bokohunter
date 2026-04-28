@@ -50,6 +50,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     for (const event of events) {
       const rsvpUserIds = await getRsvpUserIdsForEvent(event.id);
+
+      if (rsvpUserIds.length === 0) {
+        console.log(`[send-event-reminders] event ${event.id} has no RSVPs; skipping.`);
+        summaries.push({
+          eventId: event.id,
+          title: event.title,
+          rsvpCount: 0,
+          tokenCount: 0,
+          ticketCount: 0,
+        });
+        continue;
+      }
+
+      const tokens = await getTokensByUserIds(rsvpUserIds);
+
+      if (tokens.length === 0) {
+        console.log(
+          `[send-event-reminders] event ${event.id} RSVPs have no push tokens; skipping.`,
+        );
+        summaries.push({
+          eventId: event.id,
+          title: event.title,
+          rsvpCount: rsvpUserIds.length,
+          tokenCount: 0,
+          ticketCount: 0,
+        });
+        continue;
+      }
     }
 
     return json(
