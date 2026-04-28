@@ -5,7 +5,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Entypo, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import FeedScreen from '../../screens/Feed/FeedScreen';
-import RewardsScreen from '../../screens/Rewards/RewardsScreen';
 import MapScreen from '../../screens/Map/MapScreen';
 import CameraScreen from '../../screens/Camera/CameraScreen';
 import CreatePostScreen from '../../screens/Camera/CreatePostScreen';
@@ -72,7 +71,6 @@ function MainTabs() {
         tabBarStyle: { backgroundColor: colors.maroon, height: 74, borderTopWidth: 0 },
         tabBarIcon: ({ color, focused }) => {
           if (route.name === 'Feed') return <Ionicons name={focused ? 'people' : 'people-outline'} size={24} color={color} />;
-          if (route.name === 'Rewards') return <MaterialCommunityIcons name={focused ? 'trophy' : 'trophy-outline'} size={24} color={color} />;
           if (route.name === 'Camera') return (
             <View style={[styles.centerCameraIcon, focused && styles.centerCameraIconActive]}>
               <Ionicons name="camera" size={28} color={focused ? colors.maroon : colors.white} />
@@ -85,9 +83,8 @@ function MainTabs() {
       })}
     >
       <Tab.Screen name="Feed" component={FeedScreen} />
-      <Tab.Screen name="Rewards" component={RewardsScreen} />
-      <Tab.Screen name="Camera" component={CameraStackNavigator} />
       <Tab.Screen name="Map" component={MapScreen} />
+      <Tab.Screen name="Camera" component={CameraStackNavigator} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
