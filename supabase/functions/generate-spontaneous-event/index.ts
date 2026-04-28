@@ -5,6 +5,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+/**
+ * Fetches an image from a URL and converts it to a base64 string for Gemini.
+ * Processes in chunks to avoid memory issues with large files.
+ */
 export async function fetchAndEncodeImage(url: string) {
   const response = await fetch(url);
   const arrayBuffer = await response.arrayBuffer();
@@ -12,14 +16,9 @@ export async function fetchAndEncodeImage(url: string) {
   const bytes = new Uint8Array(arrayBuffer);
   let binary = '';
   
-  // Process in 8KB chunks. 
-  // Large enough to be fast, small enough to bypass call stack & memory limits!
   const chunkSize = 8192; 
   for (let i = 0; i < bytes.length; i += chunkSize) {
-    // Grab a safe-sized slice of the array
     const chunk = bytes.subarray(i, i + chunkSize);
-    
-    // Spread the small chunk safely
     binary += String.fromCharCode(...chunk);
   }
   
@@ -34,12 +33,13 @@ export async function fetchAndEncodeImage(url: string) {
   };
 }
 
-
 export async function handleRequest(req: Request): Promise<Response> {
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  // Ensure only POST requests are processed
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method Not Allowed' }), { 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }, 
@@ -48,7 +48,8 @@ export async function handleRequest(req: Request): Promise<Response> {
   }
 
   try {
-    const { lat, lng } = await req.json();
+    // postId is passed from the frontend to ensure direct linking
+    const { lat, lng, userId, postId } = await req.json();
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -64,24 +65,19 @@ export async function handleRequest(req: Request): Promise<Response> {
 
     const originCoords = `POINT(${lng} ${lat})`;
 
+    // 1. Fetch the most recent photos nearby to give Gemini context
     const { data: images, error: rpcError } = await supabaseAdmin.rpc('get_nearby_images', {
       origin_coords: originCoords,
       radius_meters: 50,
       limit_count: 3
     });
 
-    if (rpcError) {
-      console.error("CRITICAL POSTGRES ERROR:", rpcError);
-      throw new Error(`Database Error: ${rpcError.message}`);
-    }
+    if (rpcError) throw new Error(`Database Error: ${rpcError.message}`);
+    if (!images || images.length === 0) throw new Error("No images found nearby");
 
-    if (!images || images.length === 0) {
-      console.log(`No images found within 50m of ${lat}, ${lng}`);
-      throw new Error("No images found nearby");
-    }
+    console.log(`Found ${images.length} nearby images. Sending to Gemini...`);
 
-    console.log(`Found ${images.length} nearby images! Sending to Gemini...`);
-
+    // 2. Prepare image data for Gemini API
     const geminiImageParts = await Promise.all(
       images.map((img: { image_url: string }) => fetchAndEncodeImage(img.image_url))
     );
@@ -89,6 +85,7 @@ export async function handleRequest(req: Request): Promise<Response> {
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
 
+    // 3. Ask Gemini to analyze the context and name the event
     const geminiResponse = await fetch(geminiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -107,24 +104,26 @@ export async function handleRequest(req: Request): Promise<Response> {
     });
 
     const geminiData = await geminiResponse.json();
-
-    // Check if Gemini returned a valid response or if it was blocked
-    if (!geminiData.candidates || geminiData.candidates.length === 0) {
-      console.error("Gemini API Error or Safety Block:", JSON.stringify(geminiData));
-      throw new Error("AI analysis failed. The images may have triggered a safety filter or the API is unavailable.");
-    }
+    if (!geminiData.candidates?.[0]) throw new Error("AI analysis failed or was blocked by safety filters.");
 
     const resultText = geminiData.candidates[0].content.parts[0].text;
-    
-    // Guardrail: Ensure the text parses correctly into JSON
-    let eventDetails;
-    try {
-      eventDetails = JSON.parse(resultText);
-    } catch (parseError) {
-      console.error("Failed to parse Gemini response:", resultText);
-      throw new Error("AI returned malformed data.");
+    const eventDetails = JSON.parse(resultText);
+
+    // 4. RACE CONDITION CHECK: Ensure another user hasn't generated an event here in the last few seconds
+    const { data: doubleCheck } = await supabaseAdmin.rpc('get_nearby_active_events', {
+      origin_coords: originCoords,
+      radius_meters: 50
+    });
+
+    if (doubleCheck && doubleCheck.length > 0) {
+      console.log("Race condition prevented: Event already exists.");
+      return new Response(JSON.stringify({ success: true, message: "Event already generated by another user." }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      });
     }
 
+    // 5. INSERT the new event into the database
     const { data: newDbEvent, error: insertError } = await supabaseAdmin
       .from('global_events')
       .insert({
@@ -139,15 +138,25 @@ export async function handleRequest(req: Request): Promise<Response> {
 
     if (insertError) throw insertError;
 
+    // 6. DIRECT LINKING: Stamp the event_id onto the post that triggered this AI call
+    if (postId && newDbEvent) {
+      console.log(`Linking triggering Post ID ${postId} to New Event ID ${newDbEvent.id}`);
+      
+      const { error: linkError } = await supabaseAdmin
+        .from('posts')
+        .update({ event_id: newDbEvent.id })
+        .eq('id', postId);
+
+      if (linkError) console.error("Linking Error:", linkError.message);
+    }
+
     return new Response(JSON.stringify({ success: true, eventDetails: newDbEvent }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
 
   } catch (error) {
-    console.error('Spontaneous Event Error:', error);
-    
-    // Safely type-check the error to satisfy strict TypeScript rules
+    console.error('Spontaneous Event Edge Function Error:', error);
     const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
     
     return new Response(JSON.stringify({ error: errorMessage }), {
@@ -157,5 +166,5 @@ export async function handleRequest(req: Request): Promise<Response> {
   }
 }
 
-// Pass the extracted function directly to Deno.serve
+// Start the Deno server
 Deno.serve(handleRequest);
