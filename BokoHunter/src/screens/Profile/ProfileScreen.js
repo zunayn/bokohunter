@@ -117,5 +117,22 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  historyCard: { 
+    backgroundColor: colors.white, 
+    borderRadius: 14, 
+    padding: 14, 
+    borderWidth: 1, 
+    borderColor: '#E7DFCC',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8
+  },
+  historyInfo: { flex: 1 },
+  eventTitle: { color: colors.maroon, fontWeight: '700', fontSize: 15 },
+  eventTime: { color: colors.slate, fontSize: 12, marginTop: 2 },
+  pointsEarned: { color: 'green', fontWeight: '800', fontSize: 14 },
+  emptyHistory: { padding: 20, alignItems: 'center' },
   logoutText: { color: colors.white, fontWeight: '700', fontSize: 16 },
 });
