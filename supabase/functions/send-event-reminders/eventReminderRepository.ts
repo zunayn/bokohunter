@@ -1,14 +1,14 @@
 /**
- * eventReminderRepository.ts — DB queries for the BA-170 cron
+ * eventReminderRepository.ts — DB queries for the BA-170/171 cron.
  *
- * The cron runs every 5 minutes and fires reminders for events that
- * are about 15 minutes away. To make the schedule deterministic and
- * avoid duplicate sends, the lookup uses a non-overlapping window
- * of [now + 15 min, now + 20 min). Each event only falls inside one
- * such window across the entire 5-minute cron grid.
+ * Finds events that:
+ *   - have not yet been reminded (`reminder_sent = false`, BA-171), and
+ *   - start within REMINDER_LOOKAHEAD_MINUTES from now.
  *
- * The full idempotency guarantee (a `reminder_sent` flag on
- * global_events) is intentionally deferred to BA-171.
+ * Once a reminder for an event is processed (sent, or skipped because
+ * nobody RSVP'd), callers MUST invoke `markEventReminded` so the same
+ * row isn't picked up on subsequent 5-minute cron sweeps. This is the
+ * idempotency guarantee specified by BA-171.
  *
  * Uses the service-role key so it can read across users; this module
  * is server-side only (Edge Function runtime).
@@ -22,9 +22,14 @@ export interface UpcomingEvent {
   starts_at: string;
 }
 
-/** Window boundaries (in minutes from "now"). */
-export const REMINDER_WINDOW_START_MINUTES = 15;
-export const REMINDER_WINDOW_END_MINUTES = 20;
+/**
+ * How far ahead, in minutes, an event must start to be considered
+ * "upcoming" by the cron. With BA-171's `reminder_sent` flag we can
+ * safely widen this beyond the original BA-170 [+15, +20) window: a
+ * single missed cron tick now means the event still goes out at the
+ * next sweep instead of being silently skipped forever.
+ */
+export const REMINDER_LOOKAHEAD_MINUTES = 20;
 
 function getAdminClient(): SupabaseClient {
   // Production: Supabase auto-injects SUPABASE_*; local dev uses SB_*.
@@ -41,23 +46,26 @@ function getAdminClient(): SupabaseClient {
 }
 
 /**
- * Returns events whose start time falls inside the reminder window.
+ * Returns events that have not yet been reminded and whose start time
+ * is within the lookahead window. Events whose start time has already
+ * passed are intentionally excluded — late reminders are useless.
  */
-export async function getEventsInReminderWindow(): Promise<UpcomingEvent[]> {
+export async function getEventsNeedingReminder(): Promise<UpcomingEvent[]> {
   const supabase = getAdminClient();
 
-  const now = Date.now();
-  const windowStart = new Date(now + REMINDER_WINDOW_START_MINUTES * 60_000).toISOString();
-  const windowEnd   = new Date(now + REMINDER_WINDOW_END_MINUTES   * 60_000).toISOString();
+  const now = new Date();
+  const cutoff = new Date(now.getTime() + REMINDER_LOOKAHEAD_MINUTES * 60_000);
 
   const { data, error } = await supabase
     .from("global_events")
     .select("id, title, starts_at")
-    .gte("starts_at", windowStart)
-    .lt("starts_at",  windowEnd);
+    .eq("reminder_sent", false)
+    .gt("starts_at", now.toISOString())
+    .lte("starts_at", cutoff.toISOString())
+    .order("starts_at", { ascending: true });
 
   if (error) {
-    throw new Error(`Failed to fetch events in reminder window: ${error.message}`);
+    throw new Error(`Failed to fetch events needing reminder: ${error.message}`);
   }
   return (data ?? []) as UpcomingEvent[];
 }
@@ -76,4 +84,27 @@ export async function getRsvpUserIdsForEvent(eventId: string): Promise<string[]>
     throw new Error(`Failed to fetch RSVPs for event ${eventId}: ${error.message}`);
   }
   return (data ?? []).map((row: { user_id: string }) => row.user_id);
+}
+
+/**
+ * BA-171: marks the event as reminded so subsequent cron sweeps skip
+ * it. Call this after a dispatch attempt (success, no-RSVP, or
+ * no-token) to enforce exactly-once delivery semantics.
+ *
+ * Marking AFTER dispatch (rather than before) means that a transient
+ * push-API failure leaves the row unmarked and the next cron tick
+ * will retry. The trade-off is that a rare DB blip during the mark
+ * itself can permit a duplicate on the next tick — acceptable, since
+ * "duplicate reminder" is far less harmful than "silent miss".
+ */
+export async function markEventReminded(eventId: string): Promise<void> {
+  const supabase = getAdminClient();
+  const { error } = await supabase
+    .from("global_events")
+    .update({ reminder_sent: true })
+    .eq("id", eventId);
+
+  if (error) {
+    throw new Error(`Failed to mark reminder_sent for ${eventId}: ${error.message}`);
+  }
 }
