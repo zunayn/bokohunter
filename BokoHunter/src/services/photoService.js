@@ -3,7 +3,7 @@ import { uploadImage } from './imageUploadService.js';
 
 
 export async function createPhotoRecord(photoData) {
-  const { photo_id, title, description, tags, user_id, coords, event_id } = postData;
+  const { user_id, image_url, timestamp, event_id, coords } = photoData;
 
   const row = { image_url, timestamp };
   if (user_id) row.user_id = user_id;
@@ -25,7 +25,7 @@ export async function createPhotoRecord(photoData) {
 
 
 export async function createPostRecord(postData) {
-  const { photo_id, title, description, tags, user_id, coords } = postData;
+  const { photo_id, title, description, tags, user_id, coords, event_id } = postData;
 
   const row = { 
     photo_id, 
@@ -34,7 +34,7 @@ export async function createPostRecord(postData) {
     tags: tags || [],
     user_id,
     coords,
-    event_id: event_id || null
+    event_id: event_id || null,
   };
   if (user_id) row.user_id = user_id;
   if (coords) row.coords = coords;
