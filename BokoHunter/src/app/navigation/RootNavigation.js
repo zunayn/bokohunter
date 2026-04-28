@@ -18,6 +18,8 @@ import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import SignUpScreen from '../../screens/Profile/SignUpScreen';
 import LoginScreen from '../../screens/Profile/LoginScreen';
+import EventListScreen from '../../screens/Events/EventListScreen';
+import EventFeedScreen from '../../screens/Events/EventFeedScreen';
 
 const AUTH_MODE = { SIGN_UP: 'signup', LOGIN: 'login' };
 const Tab = createBottomTabNavigator();
@@ -56,6 +58,8 @@ export default function RootNavigator() {
       <RootStack.Screen name="Social" component={SocialScreen} />
       <RootStack.Screen name="ConversationList" component={ConversationListScreen} />
       <RootStack.Screen name="ChatRoom" component={ChatRoomScreen} />
+      <RootStack.Screen name="EventsList" component={EventListScreen} />
+      <RootStack.Screen name="EventFeedScreen" component={EventFeedScreen} />
     </RootStack.Navigator>
   );
 }
