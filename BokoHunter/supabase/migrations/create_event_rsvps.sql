@@ -24,3 +24,9 @@ create table if not exists public.event_rsvps (
 
 create index if not exists idx_event_rsvps_event on public.event_rsvps(event_id);
 create index if not exists idx_event_rsvps_user  on public.event_rsvps(user_id);
+
+alter table public.event_rsvps enable row level security;
+
+drop policy if exists "Users can view their own RSVPs"   on public.event_rsvps;
+drop policy if exists "Users can RSVP for themselves"    on public.event_rsvps;
+drop policy if exists "Users can cancel their own RSVPs" on public.event_rsvps;
