@@ -21,3 +21,21 @@ export interface UpcomingEvent {
   title: string;
   starts_at: string;
 }
+
+/** Window boundaries (in minutes from "now"). */
+export const REMINDER_WINDOW_START_MINUTES = 15;
+export const REMINDER_WINDOW_END_MINUTES = 20;
+
+function getAdminClient(): SupabaseClient {
+  // Production: Supabase auto-injects SUPABASE_*; local dev uses SB_*.
+  const url = Deno.env.get("SUPABASE_URL") ?? Deno.env.get("SB_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SB_SERVICE_ROLE_KEY");
+
+  if (!url || !key) {
+    throw new Error(
+      "Missing Supabase admin credentials. Set SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY " +
+      "(production) or SB_URL/SB_SERVICE_ROLE_KEY (local dev).",
+    );
+  }
+  return createClient(url, key);
+}
