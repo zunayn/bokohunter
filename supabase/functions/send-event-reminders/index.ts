@@ -78,6 +78,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
         });
         continue;
       }
+
+      const minutesUntilStart = Math.max(
+        1,
+        Math.round((new Date(event.starts_at).getTime() - Date.now()) / 60_000),
+      );
+
+      const result = await sendPushNotifications(
+        tokens,
+        `⏰ Reminder: ${event.title}`,
+        `Starts in about ${minutesUntilStart} minute${minutesUntilStart === 1 ? "" : "s"}. Get ready!`,
+        { type: "GO_TO_EVENT", eventId: event.id },
+      );
+
+      totalDispatched += result.ticketCount;
+      summaries.push({
+        eventId: event.id,
+        title: event.title,
+        rsvpCount: rsvpUserIds.length,
+        tokenCount: tokens.length,
+        ticketCount: result.ticketCount,
+      });
+
+      console.log(
+        `[send-event-reminders] dispatched ${result.ticketCount} for event ${event.id}.`,
+      );
     }
 
     return json(
