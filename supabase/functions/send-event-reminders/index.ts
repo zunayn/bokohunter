@@ -23,3 +23,25 @@ import {
   getEventsInReminderWindow,
   getRsvpUserIdsForEvent,
 } from "./eventReminderRepository.ts";
+
+interface DispatchSummary {
+  eventId: string;
+  title: string;
+  rsvpCount: number;
+  tokenCount: number;
+  ticketCount: number;
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method !== "POST") {
+    return json({ error: "Method not allowed. Use POST." }, 405);
+  }
+  return json({ success: true, processed: 0, dispatched: 0, summaries: [] }, 200);
+});
+
+function json(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
