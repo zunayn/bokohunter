@@ -1,5 +1,5 @@
 import {useState, useEffect} from 'react';
-import { watchLocation } from '../../../../services/locationService';
+import { watchLocation } from '../../../services/locationService';
 
 export function useLocation() {
     const [currentLocation, setCurrentLocation] = useState(null);
