@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Animated, FlatList, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,8 +8,14 @@ import { getDistanceInMeters } from '../../../models/Location';
 import CompletedEventContext from '../../../context/CompletedEventContext';
 import UserContext from '../../../context/UserContext';
 import { supabase } from '../../../../supabase';
+import { useNavigation } from '@react-navigation/native';
+
+const screenWidth = Dimensions.get('window').width;
+const CARD_WIDTH = screenWidth - 32;
 
 export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
+
+  const navigation = useNavigation();
 
   const slideAnim = useRef(new Animated.Value(400)).current;
   const [isWithinRadius, setIsWithinRadius] = useState(false);
@@ -19,6 +25,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
   const [isRsvpd, setIsRsvpd] = useState(false);
   const [rsvpInitializing, setRsvpInitializing] = useState(false);
   const [rsvpLoading, setRsvpLoading] = useState(false);
+  const [eventPhotos, setEventPhotos] = useState([]);
 
   const { session } = useContext(UserContext);
   const userId = session?.user?.id ?? null;
@@ -41,6 +48,23 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
         tension: 40, // Controls the speed
         useNativeDriver: true, // Keeps the animation at a buttery 60fps
       }).start();
+
+      const fetchPhotos = async () => {
+        const { data, error } = await supabase.rpc('get_nearby_images', {
+          origin_coords: `POINT(${event.lng} ${event.lat})`,
+          radius_meters: 50,
+          limit_count: 5 // Get max 5 photos
+        });
+
+        if (data && data.length > 0) {
+          setEventPhotos(data.map(img => img.image_url));
+        } else {
+          // Fallback to default event image if none found
+          setEventPhotos([event.image_url || 'https://images.unsplash.com/photo-1527891751199-702527060fce?auto=format&fit=crop&q=80&w=600']);
+        }
+      };
+      
+      fetchPhotos();
     } else {
       // Instantly reset position if deselected so it's ready for next time
       slideAnim.setValue(400); 
@@ -81,6 +105,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   // BA-169: when an event is selected, look up whether the current user
   // has already RSVP'd so the pill reflects the truth on first paint.
+
   useEffect(() => {
     if (!event || !userId) {
       setIsRsvpd(false);
@@ -203,24 +228,42 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
   const status = getEventStatus(event.startTime);
   const hasCheckedIn = completedEvents?.some(completedEvent => completedEvent.id === event.id);
 
+  const carouselData = eventPhotos.length > 0 
+    ? eventPhotos 
+    : [event.image_url || 'https://images.unsplash.com/photo-1527891751199-702527060fce?auto=format&fit=crop&q=80&w=600'];
+
   return (
     <Animated.View style={[styles.card, { transform: [{ translateY: slideAnim }] }]}>
-      
+
       <View style={styles.imageContainer}>
-        <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
-        
-        <LinearGradient
-          colors={['transparent', 'rgba(0,0,0,0.8)']}
-          style={styles.gradient}
+        {/* --- THE PHOTO CAROUSEL --- */}
+        <FlatList 
+          data={carouselData}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(item, index) => index.toString()}
+          renderItem={({ item, index }) => (
+            <TouchableOpacity 
+              activeOpacity={0.9} 
+              
+              onPress={() => navigation.navigate('EventFeedScreen', { eventData: event })}
+              
+              style={{ width: CARD_WIDTH, height: 140 }}
+            >
+              <Image source={{ uri: item }} style={styles.image} resizeMode="cover" />
+              
+              {/* Show tiny page indicators if there are multiple photos */}
+              {carouselData.length > 1 && (
+                <View style={styles.carouselIndicators}>
+                  {carouselData.map((_, i) => (
+                    <View key={i} style={[styles.dot, i === index ? styles.activeDot : null]} />
+                  ))}
+                </View>
+              )}
+            </TouchableOpacity>
+          )}
         />
-
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{event.eventType}</Text>
-        </View>
-
-        <TouchableOpacity style={styles.bookmarkButton} activeOpacity={0.7}>
-          <Ionicons name="bookmark-outline" size={20} color={colors.white} />
-        </TouchableOpacity>
       </View>
       
       <View style={styles.contentContainer}>
@@ -229,12 +272,6 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
         </View>
 
         <View style={styles.statsRow}>
-          <View style={styles.statItem}>
-            <Ionicons name="people" size={16} color={status.isEnded ? colors.slate : colors.maroon} />
-            <Text style={[styles.statText, status.isEnded && styles.textDisabled]}>
-              {attendeeCount} attended
-            </Text>
-          </View>
 
           <View style={styles.statItem}>
             <Ionicons 
@@ -273,9 +310,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
           <Text style={styles.coordsText}>
             Event: {event.lat.toFixed(4)}, {event.lng.toFixed(4)}
           </Text>
-          <Text style={styles.coordsText}>
-            You: {userLocation ? `${userLocation.latitude.toFixed(4)}, ${userLocation.longitude.toFixed(4)}` : 'Unknown'}
-          </Text>
+
         </View>
 
         {/* BA-169: Remind Me / RSVP toggle. Disabled when the event has ended
@@ -318,7 +353,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
             {hasCheckedIn ? "Already Checked In" :
              status.isEnded ? "Event Finished" : 
              locationLoading ? "Checking Location..." : 
-             !isWithinRadius ? "Too Far Away" : "Check In"}
+             !isWithinRadius ? "Too Far Away" : "Take picture to check-in"}
           </Text>
         </TouchableOpacity>
       </View>
