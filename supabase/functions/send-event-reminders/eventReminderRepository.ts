@@ -39,3 +39,25 @@ function getAdminClient(): SupabaseClient {
   }
   return createClient(url, key);
 }
+
+/**
+ * Returns events whose start time falls inside the reminder window.
+ */
+export async function getEventsInReminderWindow(): Promise<UpcomingEvent[]> {
+  const supabase = getAdminClient();
+
+  const now = Date.now();
+  const windowStart = new Date(now + REMINDER_WINDOW_START_MINUTES * 60_000).toISOString();
+  const windowEnd   = new Date(now + REMINDER_WINDOW_END_MINUTES   * 60_000).toISOString();
+
+  const { data, error } = await supabase
+    .from("global_events")
+    .select("id, title, starts_at")
+    .gte("starts_at", windowStart)
+    .lt("starts_at",  windowEnd);
+
+  if (error) {
+    throw new Error(`Failed to fetch events in reminder window: ${error.message}`);
+  }
+  return (data ?? []) as UpcomingEvent[];
+}
