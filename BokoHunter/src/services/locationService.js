@@ -17,6 +17,21 @@ export const getCurrentLocation = async () => {
     }
 }
 
+export const watchLocation = async (onLocationUpdate) => {
+    const status = await Location.requestForegroundPermissionsAsync();
+    return Location.watchPositionAsync(
+        {
+            accuracy: Location.Accuracy.Balanced,
+            distanceInterval: 5, // Update every 5 meters
+            timeInterval: 10000, // Update every 10 seconds (10,000 miliseconds)
+        },
+        (location) => {
+            const { latitude, longitude } = location.coords;
+            onLocationUpdate(createLocation(latitude, longitude));
+        }
+    );
+}
+
 export const getLocationPermission = async () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
     return status === 'granted';
