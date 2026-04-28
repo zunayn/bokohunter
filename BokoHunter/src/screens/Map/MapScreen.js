@@ -388,6 +388,10 @@ useEffect(() => {
               console.error("Error creating photo record:", photoResult.error);
               return;
             }
+            else
+            {
+              console.log("Photo record created successfully:", photoResult.data);
+            }
 
             const postResult = await createPostRecord({
               photo_id: photoResult.data.id,
@@ -400,6 +404,10 @@ useEffect(() => {
             if (!postResult.success) {
               console.error("Error creating post record:", postResult.error);
               return;
+            }
+            else
+            {
+              console.log("Post record created successfully:", postResult.data);
             }
 
             // 2. Update the attendee list in Supabase
