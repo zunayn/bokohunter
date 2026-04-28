@@ -383,12 +383,12 @@ useEffect(() => {
                 return;
               }
 
-              console.log("User authenticated successfully:", authUser.id);
+              console.log("User authenticated successfully:", user.id);
               
               // Prepare metadata for the post
               const photoResult = await createPhotoRecord({
                 user_id: user.id,
-                image_url: 'https://via.placeholder.com/600x400.png?text=Check-In+Photo', // Placeholder image URL
+                image_url: checkedInEvent.photo_url || 'https://via.placeholder.com/300', // Fallback image
                 event_id: checkedInEvent.id,
                 timestamp: new Date().toISOString(),
               });
