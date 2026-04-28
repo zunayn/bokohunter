@@ -46,23 +46,26 @@ function getAdminClient(): SupabaseClient {
 }
 
 /**
- * Returns events whose start time falls inside the reminder window.
+ * Returns events that have not yet been reminded and whose start time
+ * is within the lookahead window. Events whose start time has already
+ * passed are intentionally excluded — late reminders are useless.
  */
-export async function getEventsInReminderWindow(): Promise<UpcomingEvent[]> {
+export async function getEventsNeedingReminder(): Promise<UpcomingEvent[]> {
   const supabase = getAdminClient();
 
-  const now = Date.now();
-  const windowStart = new Date(now + REMINDER_WINDOW_START_MINUTES * 60_000).toISOString();
-  const windowEnd   = new Date(now + REMINDER_WINDOW_END_MINUTES   * 60_000).toISOString();
+  const now = new Date();
+  const cutoff = new Date(now.getTime() + REMINDER_LOOKAHEAD_MINUTES * 60_000);
 
   const { data, error } = await supabase
     .from("global_events")
     .select("id, title, starts_at")
-    .gte("starts_at", windowStart)
-    .lt("starts_at",  windowEnd);
+    .eq("reminder_sent", false)
+    .gt("starts_at", now.toISOString())
+    .lte("starts_at", cutoff.toISOString())
+    .order("starts_at", { ascending: true });
 
   if (error) {
-    throw new Error(`Failed to fetch events in reminder window: ${error.message}`);
+    throw new Error(`Failed to fetch events needing reminder: ${error.message}`);
   }
   return (data ?? []) as UpcomingEvent[];
 }
