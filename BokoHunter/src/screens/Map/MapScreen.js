@@ -18,6 +18,7 @@ import { usePosts } from '../../context/PostContext';
 import CheckInModal from './components/CheckInModal';
 import { supabase } from '../../../supabase';
 import CompletedEventContext from '../../context/CompletedEventContext';
+import { submitPost } from '../../services/photoService';
 
 
 export default function MapScreen() {
@@ -373,15 +374,14 @@ useEffect(() => {
             // Format for PostGIS 
             const locationPoint = `SRID=4326;POINT(${currentLng} ${currentLat})`;
             
-            // Add the post to context
-            addPost({
-              id: Date.now().toString(),
-              title: title || `Checked into ${checkedInEvent?.title}`,
-              description: description,
-              imageUri: checkedInEvent?.image_url,
-              studentName: 'You',
-              tags: [checkedInEvent?.type || 'Event'],
-            });
+            // Prepare metadata for the post
+            const postMetadata = {
+              user_id: user.id,
+              event_id: checkedInEvent.id,
+              title: title || `Checked in at ${checkedInEvent.title}`,
+              description: description || '',
+              tags: ['check-in', checkedInEvent.eventType],
+            };
 
             // 2. Update the attendee list in Supabase
             if (checkedInEvent?.id) {
