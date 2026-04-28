@@ -36,23 +36,21 @@ export default function RewardsScreen() {
           <Text style={styles.cardText}>Level 9 • {currentPoints} Points Currently • {allTimePoints} Points All-Time • 15 badges earned</Text>
         </View>
         <Text style={styles.label}>Event History</Text>
-        <ScrollView horizontal={true}>
-          <FlatList
-          data={completedEvents}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={styles.eventItem}>
+        <View style={styles.historyContainer}>
+          
+          {completedEvents.map((item) => (
+            <View key={item.id} style={styles.eventItem}>
               <View>
-                <Text style={styles.eventDesc}>{item.description}</Text>
+                <Text style={styles.eventDesc}>{item.title}</Text>
                 <Text style={styles.eventTime}>{item.timestamp}</Text>
               </View>
               <Text style={[styles.amount, { color: item.amount > 0 ? 'green' : 'red' }]}>
                 {item.amount > 0 ? `+${item.amount}` : item.amount}
               </Text>
             </View>
-          )}
-          />
-        </ScrollView>
+          ))}
+          
+        </View>
         <Text style={styles.label}>Events Happening:</Text>
         <ScrollView horizontal={true}>
           <FlatList

@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createCompletedEvent } from '../models/CompletedEvent';
 
 const STORAGE_KEY = '@completed_events';
 
@@ -9,7 +10,10 @@ export const CompletedEventProvider = ({ children }) => {
   const [completedEvents, setCompletedEvents] = useState([]);
 
     //helpers
-  const addCompletedEvent = (event) => setCompletedEvents(prev => [...prev, event]);
+  const addCompletedEvent = (event, imageUri) => {
+    const completedEvent = createCompletedEvent(event, imageUri);
+    setCompletedEvents(prev => [...prev, completedEvent]);
+  };
   const removeCompletedEvent = (id) => setCompletedEvents(prev => prev.filter(event => event.id !== id));
   const loadCompletedEvents = async () => {
       try {

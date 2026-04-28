@@ -1,16 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../../theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getCurrentLocation, getLocationPermission } from '../../../services/locationService';
 import { getDistanceInMeters } from '../../../models/Location';
+import CompletedEventContext from '../../../context/CompletedEventContext';
 
 export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   const slideAnim = useRef(new Animated.Value(400)).current;
   const [isWithinRadius, setIsWithinRadius] = useState(false);
   const [locationLoading, setLocationLoading] = useState(true);
+  
+  // Safely access CompletedEventContext - may be undefined if not wrapped in provider
+  const { completedEvents } = useContext(CompletedEventContext) || { completedEvents: [] };
+
+  // Print completed events for debugging
+  //console.log('Completed Events from Context:', completedEvents);
 
   useEffect(() => {
     if (event) {
@@ -61,9 +68,9 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   if (!event) return null;
 
-  const EVENT_RADIUS_METERS = 100; // User must be within 100 meters to check in
+  const EVENT_RADIUS_METERS = event.radius;
 
-  const points = event.points_reward || 50; 
+  const points = event.pointsValue;
   // const attendees = event.attendeeCount || Math.floor(Math.random() * 20) + 1; // Mock number
   const attendeeCount = event.attendees ? event.attendees.length : 0;
   const imageUrl = event.image_url || 'https://images.unsplash.com/photo-1527891751199-702527060fce?auto=format&fit=crop&q=80&w=600';
@@ -113,6 +120,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 };
 
   const status = getEventStatus(event.startTime);
+  const hasCheckedIn = completedEvents?.some(completedEvent => completedEvent.id === event.id);
 
   return (
     <Animated.View style={[styles.card, { transform: [{ translateY: slideAnim }] }]}>
@@ -126,7 +134,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
         />
 
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{event.type}</Text>
+          <Text style={styles.badgeText}>{event.eventType}</Text>
         </View>
 
         <TouchableOpacity style={styles.bookmarkButton} activeOpacity={0.7}>
@@ -189,14 +197,15 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
           </Text>
         </View>
 
-        {/* Disable Check-In button if event has ended or user is not within radius */}
+        {/* Disable Check-In button if event has ended or user is not within radius or already checked in */}
         <TouchableOpacity 
-          style={[styles.ctaButton, (status.isEnded || !isWithinRadius) && styles.ctaDisabled]} 
-          disabled={status.isEnded || !isWithinRadius || locationLoading}
+          style={[styles.ctaButton, (status.isEnded || !isWithinRadius || hasCheckedIn) && styles.ctaDisabled]} 
+          disabled={status.isEnded || !isWithinRadius || locationLoading || hasCheckedIn}
           onPress={() => onCheckIn && onCheckIn(event)}
         >
           <Text style={styles.ctaText}>
-            {status.isEnded ? "Event Finished" : 
+            {hasCheckedIn ? "Already Checked In" :
+             status.isEnded ? "Event Finished" : 
              locationLoading ? "Checking Location..." : 
              !isWithinRadius ? "Too Far Away" : "Check In"}
           </Text>

@@ -16,6 +16,7 @@ import UserContext from '../../context/UserContext'
 import { usePosts } from '../../context/PostContext';
 import CheckInModal from './components/CheckInModal';
 import { supabase } from '../../../supabase';
+import CompletedEventContext from '../../context/CompletedEventContext';
 
 
 export default function MapScreen() {
@@ -23,6 +24,8 @@ export default function MapScreen() {
   const events = useMapEvents();
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
+  const { completedEvents } = useContext(CompletedEventContext);
+  const { addCompletedEvent } = useContext(CompletedEventContext);
 
   const customMapStyleArray = [
     {
@@ -343,14 +346,17 @@ useEffect(() => {
           event={selectedEvent} 
           userLocation={userLocation}
           onCheckIn={(eventData) => {
-            // 1. Save the event data
+            // 1. Add event to history
+            addCompletedEvent(eventData, null);
+            
+            // 2. Set event to "checked in"
             setCheckedInEvent(eventData);
             
-            // 2. Award points in the background
-            const pointsToAward = eventData.points_reward || 50;
+            // 3. Award points in the background
+            const pointsToAward = eventData.pointsValue || 50;
             addPoints(pointsToAward);
             
-            // 3. Trigger the modal to open
+            // 4. Trigger the modal to open
             setModalVisible(true);
           }} 
         />
