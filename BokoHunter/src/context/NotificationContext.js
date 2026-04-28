@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@notification_feed';
 const MAX_NOTIFICATIONS = 20;
+const NOTIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 const NotificationContext = createContext();
 
@@ -29,8 +30,24 @@ export function NotificationProvider({ children }) {
     try {
       const json = await AsyncStorage.getItem(STORAGE_KEY);
       if (json) {
-        setNotifications(JSON.parse(json));
-        console.log('[NotificationContext] Feed loaded from storage.');
+        const parsed = JSON.parse(json);
+        const now = Date.now();
+        const fresh = Array.isArray(parsed)
+          ? parsed.filter((n) => {
+              const ts = n?.receivedAt ? new Date(n.receivedAt).getTime() : NaN;
+              if (Number.isNaN(ts)) return false;
+              return now - ts < NOTIFICATION_TTL_MS;
+            })
+          : [];
+
+        setNotifications(fresh);
+        console.log(
+          `[NotificationContext] Feed loaded from storage. Kept ${fresh.length}/${Array.isArray(parsed) ? parsed.length : 0} items (TTL ${NOTIFICATION_TTL_MS}ms).`
+        );
+
+        if (Array.isArray(parsed) && fresh.length !== parsed.length) {
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+        }
       }
     } catch (e) {
       console.warn('[NotificationContext] Failed to load feed:', e);
