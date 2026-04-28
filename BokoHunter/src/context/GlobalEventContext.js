@@ -57,7 +57,12 @@ export const GlobalEventProvider = ({ children }) => {
         .from('global_events_formatted')
         .select('*')
       if (error) {
-        console.warn('Failed to load global events from Supabase', error);
+        if (error.code === '42501') {
+          console.warn("RLS Violation: You don't have permission to view this.");
+        }
+        else {
+            console.error("Database error:", error.message);
+        }
       }
 
 

@@ -12,7 +12,12 @@ export function useMapEvents() {
         .select('*');
 
       if (error) {
-        console.error('Error fetching Supabase events:', error);
+        if (error.code === '42501') {
+          console.warn('Map view: Access restricted by RLS policy.');
+        }
+        else {
+          console.error('Error fetching Supabase events:', error);
+        }
         return;
       }
 
