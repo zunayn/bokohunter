@@ -376,8 +376,16 @@ useEffect(() => {
             // Format for PostGIS 
             const locationPoint = `SRID=4326;POINT(${currentLng} ${currentLat})`;
             try {
-              // Prepare metadata for the post
+              const { data: { user }, error: authError } = await supabase.auth.getUser();
+              if (authError || !user) {
+                console.error("Authentication error:", authError);
+                alert('Authentication Error', 'You must be signed in to post.');
+                return;
+              }
+
+              console.log("User authenticated successfully:", authUser.id);
               
+              // Prepare metadata for the post
               const photoResult = await createPhotoRecord({
                 user_id: user.id,
                 image_url: 'https://via.placeholder.com/600x400.png?text=Check-In+Photo', // Placeholder image URL
