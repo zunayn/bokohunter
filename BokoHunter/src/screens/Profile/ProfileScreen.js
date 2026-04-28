@@ -4,12 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
 import UserContext from '../../context/UserContext';
 import { supabase } from '../../../supabase';
+import CompletedEventContext from '../../context/CompletedEventContext';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
   const { session, currentPoints, allTimePoints, isLoaded } = useContext(UserContext);
   const [profile, setProfile] = useState(null);
+
+  const { completedEvents } = useContext(CompletedEventContext);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -67,6 +70,23 @@ export default function ProfileScreen() {
           <Text style={styles.cardText}>All Time Points: {allTimePoints}</Text>
         </View>
 
+        <Text style={styles.label}>Event History</Text>
+        {completedEvents.length > 0 ? (
+          completedEvents.map((item, index) => (
+            <View key={index} style={styles.historyCard}>
+              <View style={styles.historyInfo}>
+                <Text style={styles.eventTitle}>{item.title}</Text>
+                <Text style={styles.eventTime}>{item.startTime || 'Recently'}</Text>
+              </View>
+              <Text style={styles.pointsEarned}>+{item.points || 0} pts</Text>
+            </View>
+          ))
+        ) : (
+          <View style={styles.emptyHistory}>
+            <Text style={styles.cardText}>No events completed yet. Start exploring!</Text>
+          </View>
+        )}
+
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={() => supabase.auth.signOut()}
@@ -97,5 +117,22 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  historyCard: { 
+    backgroundColor: colors.white, 
+    borderRadius: 14, 
+    padding: 14, 
+    borderWidth: 1, 
+    borderColor: '#E7DFCC',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8
+  },
+  historyInfo: { flex: 1 },
+  eventTitle: { color: colors.maroon, fontWeight: '700', fontSize: 15 },
+  eventTime: { color: colors.slate, fontSize: 12, marginTop: 2 },
+  pointsEarned: { color: 'green', fontWeight: '800', fontSize: 14 },
+  emptyHistory: { padding: 20, alignItems: 'center' },
   logoutText: { color: colors.white, fontWeight: '700', fontSize: 16 },
 });
