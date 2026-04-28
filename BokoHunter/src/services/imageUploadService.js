@@ -1,6 +1,4 @@
 import { supabase } from '../../supabase.js';
-import * as FileSystem from 'expo-file-system/legacy';
-import { decode } from 'base64-arraybuffer';
 
 const BUCKET_NAME = 'post-images';
 
@@ -12,16 +10,18 @@ function generateFileName(extension = 'jpg') {
 
 export async function uploadImage(uri) {
   try {
-    const base64 = await FileSystem.readAsStringAsync(uri, {
-      encoding: 'base64',
-    });
+    const response = await fetch(uri);
+    if (!response.ok) {
+      return { success: false, error: `Failed to read file (${response.status}).` };
+    }
+    const arrayBuffer = await response.arrayBuffer();
 
     const fileName = generateFileName('jpg');
     const filePath = `uploads/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET_NAME)
-      .upload(filePath, decode(base64), {
+      .upload(filePath, arrayBuffer, {
         contentType: 'image/jpeg',
         upsert: false,
       });
