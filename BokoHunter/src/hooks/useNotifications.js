@@ -60,7 +60,13 @@ export const useNotifications = (userId) => {
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       const { title, body, data } = notification.request.content;
       console.log('Foreground Arrival:', title);
-      addNotification({ title, body, data: data ?? {} });
+      addNotification({
+        id: notification.request.identifier,
+        title,
+        body,
+        data: data ?? {},
+        receivedAt: notification?.date ? new Date(notification.date).toISOString() : undefined,
+      });
     });
 
     // Response Listener — also persist to the feed for background/killed-state taps
