@@ -1,14 +1,14 @@
 /**
- * eventReminderRepository.ts — DB queries for the BA-170 cron
+ * eventReminderRepository.ts — DB queries for the BA-170/171 cron.
  *
- * The cron runs every 5 minutes and fires reminders for events that
- * are about 15 minutes away. To make the schedule deterministic and
- * avoid duplicate sends, the lookup uses a non-overlapping window
- * of [now + 15 min, now + 20 min). Each event only falls inside one
- * such window across the entire 5-minute cron grid.
+ * Finds events that:
+ *   - have not yet been reminded (`reminder_sent = false`, BA-171), and
+ *   - start within REMINDER_LOOKAHEAD_MINUTES from now.
  *
- * The full idempotency guarantee (a `reminder_sent` flag on
- * global_events) is intentionally deferred to BA-171.
+ * Once a reminder for an event is processed (sent, or skipped because
+ * nobody RSVP'd), callers MUST invoke `markEventReminded` so the same
+ * row isn't picked up on subsequent 5-minute cron sweeps. This is the
+ * idempotency guarantee specified by BA-171.
  *
  * Uses the service-role key so it can read across users; this module
  * is server-side only (Edge Function runtime).
