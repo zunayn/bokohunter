@@ -18,6 +18,8 @@ import { usePosts } from '../../context/PostContext';
 import CheckInModal from './components/CheckInModal';
 import { supabase } from '../../../supabase';
 import CompletedEventContext from '../../context/CompletedEventContext';
+//import { submitPost } from '../../services/photoService';
+import { createPhotoRecord, createPostRecord } from '../../services/photoService';
 
 
 export default function MapScreen() {
@@ -367,46 +369,85 @@ useEffect(() => {
           onClose={() => setModalVisible(false)}
           onPost={async ({ title, description }) => {
 
+            console.log("Beginning of post process. User:", user);
             const currentLng = userLocation?.longitude || -97.9384; 
             const currentLat = userLocation?.latitude || 29.8883;
             
             // Format for PostGIS 
             const locationPoint = `SRID=4326;POINT(${currentLng} ${currentLat})`;
-            
-            // Add the post to context
-            addPost({
-              id: Date.now().toString(),
-              title: title || `Checked into ${checkedInEvent?.title}`,
-              description: description,
-              imageUri: checkedInEvent?.image_url,
-              studentName: 'You',
-              tags: [checkedInEvent?.type || 'Event'],
-            });
+            try {
+              const { data: { user }, error: authError } = await supabase.auth.getUser();
+              if (authError || !user) {
+                console.error("Authentication error:", authError);
+                alert('Authentication Error', 'You must be signed in to post.');
+                return;
+              }
 
-            // 2. Update the attendee list in Supabase
-            if (checkedInEvent?.id) {
-              // We fetch the current list and add a new placeholder ID (or real User ID)
-              const currentAttendees = checkedInEvent.attendees || [];
-              // const locationPoint = `SRID=4326;POINT(${longitude} ${latitude})`;
+              console.log("User authenticated successfully:", user.id);
               
-              const { error } = await supabase
-                .from('global_events')
-                .update({ 
-                  attendees: [...currentAttendees, 'user-id-placeholder'] 
-                })
-                .eq('id', checkedInEvent.id);
+              // Prepare metadata for the post
+              const photoResult = await createPhotoRecord({
+                user_id: user.id,
+                image_url: checkedInEvent.photo_url || 'https://via.placeholder.com/300', // Fallback image
+                event_id: checkedInEvent.id,
+                timestamp: new Date().toISOString(),
+              });
 
-              if (error) console.error("Error updating attendees:", error.message);
+              if (!photoResult.success) {
+                console.error("Error creating photo record:", photoResult.error);
+                return;
+              }
+              else
+              {
+                console.log("Photo record created successfully:", photoResult.data);
+              }
+
+              const postResult = await createPostRecord({
+                photo_id: photoResult.data.id,
+                user_id: user.id,
+                title: title || `Checked in at ${checkedInEvent.title}`,
+                description: description || '',
+                tags: ['check-in', checkedInEvent.eventType],
+              });
+
+              if (!postResult.success) {
+                console.error("Error creating post record:", postResult.error);
+                return;
+              }
+              else
+              {
+                console.log("Post record created successfully:", postResult.data);
+              }
+
+              // 2. Update the attendee list in Supabase
+              if (checkedInEvent?.id) {
+                // We fetch the current list and add a new placeholder ID (or real User ID)
+                const currentAttendees = checkedInEvent.attendees || [];
+                // const locationPoint = `SRID=4326;POINT(${longitude} ${latitude})`;
+                
+                const { error } = await supabase
+                  .from('global_events')
+                  .update({ 
+                    attendees: [...currentAttendees, 'user-id-placeholder'] 
+                  })
+                  .eq('id', checkedInEvent.id);
+
+                if (error) console.error("Error updating attendees:", error.message);
+              }
+
+              // Hide the modal instantly
+              setModalVisible(false);
+              
+              // Wait 300ms for the modal fade-out animation to finish, THEN navigate
+              setTimeout(() => {
+                navigation.navigate('Feed', { checkInSuccess: true });
+              }, 300);
             }
-
-            // Hide the modal instantly
-            setModalVisible(false);
-            
-            // Wait 300ms for the modal fade-out animation to finish, THEN navigate
-            setTimeout(() => {
-              navigation.navigate('Feed', { checkInSuccess: true });
-            }, 300);
-          }}
+            catch (err) {
+              console.error("Error during post creation:", err); 
+            }
+          }
+        }
         />
 </View>
     </SafeAreaView>
