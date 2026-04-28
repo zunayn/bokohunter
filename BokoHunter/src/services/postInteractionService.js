@@ -48,17 +48,25 @@ export async function addComment(postId, content) {
   const { data, error } = await supabase
     .from('comments')
     .insert([{ post_id: postId, user_id: userId, content }])
-    .select()
+    .select('id, content, created_at, user_id')
     .single();
 
   if (error) return { success: false, error: error.message };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('username, display_name')
+    .eq('id', userId)
+    .single();
+
+  data.profiles = profile ?? null;
   return { success: true, data };
 }
 
 export async function fetchComments(postId) {
   const { data, error } = await supabase
     .from('comments')
-    .select('id, content, created_at')
+    .select('id, content, created_at, user_id, profiles(username, display_name)')
     .eq('post_id', postId)
     .order('created_at', { ascending: false });
 
