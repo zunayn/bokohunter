@@ -30,3 +30,7 @@ alter table public.event_rsvps enable row level security;
 drop policy if exists "Users can view their own RSVPs"   on public.event_rsvps;
 drop policy if exists "Users can RSVP for themselves"    on public.event_rsvps;
 drop policy if exists "Users can cancel their own RSVPs" on public.event_rsvps;
+
+create policy "Users can view their own RSVPs"
+  on public.event_rsvps for select
+  using (auth.uid() = user_id);
