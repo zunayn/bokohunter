@@ -70,8 +70,36 @@ export async function fetchComments(postId) {
     .eq('post_id', postId)
     .order('created_at', { ascending: false });
 
-  if (error) return { success: false, error: error.message };
-  return { success: true, data };
+  if (!error) return { success: true, data: data ?? [] };
+
+  console.warn('fetchComments join failed, falling back:', error.message);
+
+  const { data: rows, error: fallbackError } = await supabase
+    .from('comments')
+    .select('id, content, created_at, user_id')
+    .eq('post_id', postId)
+    .order('created_at', { ascending: false });
+
+  if (fallbackError) return { success: false, error: fallbackError.message };
+
+  const userIds = [...new Set((rows ?? []).map(c => c.user_id))];
+  let profileMap = {};
+  if (userIds.length) {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username, display_name')
+      .in('id', userIds);
+    (profiles ?? []).forEach(p => { profileMap[p.id] = p; });
+  }
+
+  const enriched = (rows ?? []).map(c => ({
+    ...c,
+    profiles: profileMap[c.user_id]
+      ? { username: profileMap[c.user_id].username, display_name: profileMap[c.user_id].display_name }
+      : null,
+  }));
+
+  return { success: true, data: enriched };
 }
 
 export async function fetchCommentCount(postId) {

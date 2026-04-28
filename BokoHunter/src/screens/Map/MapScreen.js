@@ -73,6 +73,8 @@ export default function MapScreen() {
     },
         ]
 
+  
+
   const handleSearchResultPress = (searchItem) => {
     if (searchItem.search_type === 'event') {
       // Find the fully populated event object from our local map state
@@ -218,25 +220,38 @@ export default function MapScreen() {
 const route = useRoute();
 
 useEffect(() => {
-    if (route.params?.searchEventId && events.length > 0) {
-      const targetEvent = events.find(e => e.id === route.params.searchEventId);
+    if (route.params?.autoOpenEvent) {
+      const activeEvent = route.params.autoOpenEvent;
       
-      if (targetEvent && mapRef.current) {
-        setSelectedEventId(targetEvent.id);
-        
+      // Select the pin on the map so it highlights in gold
+      setSelectedEventId(activeEvent.id);
+      
+      // Pan the camera smoothly to the active event
+      if (mapRef.current) {
         mapRef.current.animateCamera({
           center: {
-            latitude: targetEvent.lat - 0.0015,
-            longitude: targetEvent.lng,
+            latitude: activeEvent.lat - 0.0015, // Keep your UI offset
+            longitude: activeEvent.lng,
           },
           zoom: 18, 
         }, { duration: 800 });
       }
 
-      // Clear the param so it doesn't re-trigger if the map re-renders!
-      navigation.setParams({ searchEventId: undefined });
+      // Award points and log history
+      addCompletedEvent(activeEvent, null);
+      const pointsToAward = activeEvent.pointsValue || 50;
+      addPoints(pointsToAward);
+
+      // Setup and open the Check-In Modal!
+      setCheckedInEvent(activeEvent);
+      setModalVisible(true);
+
+      navigation.setParams({ 
+        autoOpenEvent: undefined, 
+        checkInPhotoUri: undefined 
+      });
     }
-  }, [route.params?.searchEventId, events]);
+  }, [route.params?.autoOpenEvent]);
 
   return (
     <SafeAreaView style={styles.screenContainer}>
@@ -347,6 +362,11 @@ useEffect(() => {
           event={selectedEvent} 
           userLocation={userLocation}
           onCheckIn={(eventData) => {
+
+            navigation.navigate('Camera', {
+            screen: 'Camera', // Adjust this to your actual Camera screen name
+            params: { checkingInTo: event }
+          });
             // 1. Add event to history
             addCompletedEvent(eventData, null);
             

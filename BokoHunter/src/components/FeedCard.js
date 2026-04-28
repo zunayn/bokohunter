@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -172,16 +172,24 @@ function CommentSection({ postId }) {
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+
+  const loadComments = useCallback(async () => {
+    setLoading(true);
+    setFetchError(null);
+    const result = await fetchComments(postId);
+    if (result.success) {
+      setComments(result.data);
+    } else {
+      console.error('Failed to load comments:', result.error);
+      setFetchError(result.error);
+    }
+    setLoading(false);
+  }, [postId]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchComments(postId);
-      if (result.success && !cancelled) setComments(result.data);
-      if (!cancelled) setLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [postId]);
+    loadComments();
+  }, [loadComments]);
 
   async function handleSubmit() {
     if (!text.trim() || submitting) return;
@@ -240,6 +248,10 @@ function CommentSection({ postId }) {
 
       {loading ? (
         <ActivityIndicator size="small" color={colors.maroon} style={{ marginTop: 8 }} />
+      ) : fetchError ? (
+        <TouchableOpacity onPress={loadComments} activeOpacity={0.7} style={{ alignItems: 'center', marginTop: 10 }}>
+          <Text style={styles.noComments}>Could not load comments. Tap to retry.</Text>
+        </TouchableOpacity>
       ) : comments.length === 0 ? (
         <Text style={styles.noComments}>No comments yet. Be the first!</Text>
       ) : (
