@@ -19,6 +19,10 @@ export const getCurrentLocation = async () => {
 
 export const watchLocation = async (onLocationUpdate) => {
     const status = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+        console.warn('Location permission not granted');
+        return null;
+    }
     return Location.watchPositionAsync(
         {
             accuracy: Location.Accuracy.Balanced,
