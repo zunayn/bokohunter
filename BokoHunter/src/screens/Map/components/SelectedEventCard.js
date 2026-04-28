@@ -90,13 +90,19 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
     const loadRsvp = async () => {
       setRsvpInitializing(true);
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('event_rsvps')
           .select('id')
           .eq('event_id', event.id)
           .eq('user_id', userId)
           .maybeSingle();
-        setIsRsvpd(!!data);
+
+        if (error) {
+          console.warn('SelectedEventCard: failed to load RSVP state:', error.message);
+          setIsRsvpd(false);
+        } else {
+          setIsRsvpd(!!data);
+        }
       } finally {
         setRsvpInitializing(false);
       }
