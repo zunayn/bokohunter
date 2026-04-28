@@ -87,6 +87,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
       return;
     }
 
+    let cancelled = false;
     const loadRsvp = async () => {
       setRsvpInitializing(true);
       try {
@@ -97,6 +98,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
           .eq('user_id', userId)
           .maybeSingle();
 
+        if (cancelled) return;
         if (error) {
           console.warn('SelectedEventCard: failed to load RSVP state:', error.message);
           setIsRsvpd(false);
@@ -104,10 +106,14 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
           setIsRsvpd(!!data);
         }
       } finally {
-        setRsvpInitializing(false);
+        if (!cancelled) setRsvpInitializing(false);
       }
     };
+
     loadRsvp();
+    return () => {
+      cancelled = true;
+    };
   }, [event?.id, userId]);
 
   if (!event) return null;
