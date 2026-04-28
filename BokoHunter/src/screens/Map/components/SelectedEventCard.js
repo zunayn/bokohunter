@@ -6,13 +6,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { getCurrentLocation, getLocationPermission } from '../../../services/locationService';
 import { getDistanceInMeters } from '../../../models/Location';
 import CompletedEventContext from '../../../context/CompletedEventContext';
+import UserContext from '../../../context/UserContext';
+import { supabase } from '../../../../supabase';
 
 export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
 
   const slideAnim = useRef(new Animated.Value(400)).current;
   const [isWithinRadius, setIsWithinRadius] = useState(false);
   const [locationLoading, setLocationLoading] = useState(true);
-  
+
+  // BA-169: RSVP state for the "Remind Me" pill
+  const [isRsvpd, setIsRsvpd] = useState(false);
+  const [rsvpInitializing, setRsvpInitializing] = useState(false);
+  const [rsvpLoading, setRsvpLoading] = useState(false);
+
+  const { session } = useContext(UserContext);
+  const userId = session?.user?.id ?? null;
+
   // Safely access CompletedEventContext - may be undefined if not wrapped in provider
   const { completedEvents } = useContext(CompletedEventContext);
   if (!completedEvents) {
