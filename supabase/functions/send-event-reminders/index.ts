@@ -69,48 +69,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
       rsvpCount = rsvpUserIds.length;
 
       if (rsvpCount === 0) {
-        console.log(`[send-event-reminders] event ${event.id} has no RSVPs; skipping.`);
-        summaries.push({
-          eventId: event.id,
-          title: event.title,
-          rsvpCount,
-          tokenCount,
-          ticketCount,
-        });
-        continue;
+        console.log(`[send-event-reminders] event ${event.id} has no RSVPs.`);
+      } else {
+        const tokens = await getTokensByUserIds(rsvpUserIds);
+        tokenCount = tokens.length;
+
+        if (tokenCount === 0) {
+          console.log(
+            `[send-event-reminders] event ${event.id} RSVPs have no push tokens.`,
+          );
+        } else {
+          const minutesUntilStart = Math.max(
+            1,
+            Math.round((new Date(event.starts_at).getTime() - Date.now()) / 60_000),
+          );
+
+          const result = await sendPushNotifications(
+            tokens,
+            `⏰ Reminder: ${event.title}`,
+            `Starts in about ${minutesUntilStart} minute${minutesUntilStart === 1 ? "" : "s"}. Get ready!`,
+            { type: "GO_TO_EVENT", eventId: event.id },
+          );
+
+          ticketCount = result.ticketCount;
+          totalDispatched += ticketCount;
+          console.log(
+            `[send-event-reminders] dispatched ${ticketCount} for event ${event.id}.`,
+          );
+        }
       }
 
-      const tokens = await getTokensByUserIds(rsvpUserIds);
-      tokenCount = tokens.length;
-
-      if (tokenCount === 0) {
-        console.log(
-          `[send-event-reminders] event ${event.id} RSVPs have no push tokens; skipping.`,
-        );
-        summaries.push({
-          eventId: event.id,
-          title: event.title,
-          rsvpCount,
-          tokenCount,
-          ticketCount,
-        });
-        continue;
-      }
-
-      const minutesUntilStart = Math.max(
-        1,
-        Math.round((new Date(event.starts_at).getTime() - Date.now()) / 60_000),
-      );
-
-      const result = await sendPushNotifications(
-        tokens,
-        `⏰ Reminder: ${event.title}`,
-        `Starts in about ${minutesUntilStart} minute${minutesUntilStart === 1 ? "" : "s"}. Get ready!`,
-        { type: "GO_TO_EVENT", eventId: event.id },
-      );
-
-      ticketCount = result.ticketCount;
-      totalDispatched += ticketCount;
       summaries.push({
         eventId: event.id,
         title: event.title,
@@ -118,10 +106,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
         tokenCount,
         ticketCount,
       });
-
-      console.log(
-        `[send-event-reminders] dispatched ${ticketCount} for event ${event.id}.`,
-      );
     }
 
     return json(
