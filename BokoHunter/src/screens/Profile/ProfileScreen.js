@@ -70,6 +70,23 @@ export default function ProfileScreen() {
           <Text style={styles.cardText}>All Time Points: {allTimePoints}</Text>
         </View>
 
+        <Text style={styles.label}>Event History</Text>
+        {completedEvents.length > 0 ? (
+          completedEvents.map((item, index) => (
+            <View key={index} style={styles.historyCard}>
+              <View style={styles.historyInfo}>
+                <Text style={styles.eventTitle}>{item.title}</Text>
+                <Text style={styles.eventTime}>{item.startTime || 'Recently'}</Text>
+              </View>
+              <Text style={styles.pointsEarned}>+{item.points || 0} pts</Text>
+            </View>
+          ))
+        ) : (
+          <View style={styles.emptyHistory}>
+            <Text style={styles.cardText}>No events completed yet. Start exploring!</Text>
+          </View>
+        )}
+
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={() => supabase.auth.signOut()}
