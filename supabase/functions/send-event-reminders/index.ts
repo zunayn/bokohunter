@@ -11,13 +11,14 @@
  *   4. Marks `global_events.reminder_sent = true` so the same row is
  *      never processed again on a subsequent cron sweep.
  *
- * Notes:
- *   - The non-overlapping query window in eventReminderRepository
- *     keeps accidental duplicates near zero. Stronger idempotency
- *     (a `reminder_sent` flag on global_events) is BA-171.
- *   - This function MUST be invoked with a valid Bearer JWT — the
- *     cron job stores the service-role key in Supabase Vault and
- *     passes it on every call.
+ * Per-event work is wrapped in a try/catch: one event's failure (e.g.
+ * an Expo API hiccup) won't poison the rest of the batch. A failed
+ * event simply stays `reminder_sent = false` and is retried on the
+ * next 5-minute tick.
+ *
+ * This function MUST be invoked with a valid Bearer JWT — the cron
+ * job stores the service-role key in Supabase Vault and passes it on
+ * every call.
  */
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
