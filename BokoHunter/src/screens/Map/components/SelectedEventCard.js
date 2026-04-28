@@ -88,13 +88,18 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
     }
 
     const loadRsvp = async () => {
-      const { data } = await supabase
-        .from('event_rsvps')
-        .select('id')
-        .eq('event_id', event.id)
-        .eq('user_id', userId)
-        .maybeSingle();
-      setIsRsvpd(!!data);
+      setRsvpInitializing(true);
+      try {
+        const { data } = await supabase
+          .from('event_rsvps')
+          .select('id')
+          .eq('event_id', event.id)
+          .eq('user_id', userId)
+          .maybeSingle();
+        setIsRsvpd(!!data);
+      } finally {
+        setRsvpInitializing(false);
+      }
     };
     loadRsvp();
   }, [event?.id, userId]);
