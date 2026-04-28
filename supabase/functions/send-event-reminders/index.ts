@@ -127,7 +127,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     return json(
-      { success: true, processed: events.length, dispatched: totalDispatched, summaries },
+      {
+        success: true,
+        processed: events.length,
+        dispatched: totalDispatched,
+        marked: summaries.filter((s) => s.marked).length,
+        summaries,
+      },
       200,
     );
   } catch (err) {
