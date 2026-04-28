@@ -44,7 +44,7 @@ export default function CheckInModal({ visible, event, onClose, onPost, pointsAw
 
   const handlePost = () => {
     onPost({ title, description });
-    onClose();
+    //onClose();
   };
 
   return (
