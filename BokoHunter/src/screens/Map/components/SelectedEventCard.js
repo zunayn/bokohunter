@@ -121,7 +121,8 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
   const handleToggleRsvp = async () => {
     if (!event || !userId || rsvpLoading || rsvpInitializing || isRsvpd) return;
 
-    setIsRsvpd(true);
+    const next = !isRsvpd;
+    setIsRsvpd(next);
     setRsvpLoading(true);
 
     try {
@@ -131,7 +132,7 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
       if (error) throw error;
     } catch (err) {
       console.warn('SelectedEventCard: RSVP toggle failed:', err?.message ?? err);
-      setIsRsvpd(false);
+      setIsRsvpd(!next);
     } finally {
       setRsvpLoading(false);
     }
