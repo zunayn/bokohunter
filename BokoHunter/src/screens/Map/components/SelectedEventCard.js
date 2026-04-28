@@ -278,6 +278,28 @@ export default function SelectedEventCard({ event, userLocation, onCheckIn }) {
           </Text>
         </View>
 
+        {/* BA-169: Remind Me / RSVP toggle. Disabled when the event has ended
+            or the user isn't authenticated. Optimistic UI flips instantly. */}
+        <TouchableOpacity
+          style={[
+            styles.rsvpPill,
+            isRsvpd && styles.rsvpPillActive,
+            (status.isEnded || !userId) && styles.rsvpPillDisabled,
+          ]}
+          disabled={!userId || status.isEnded || rsvpLoading || rsvpInitializing}
+          onPress={handleToggleRsvp}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name={isRsvpd ? 'notifications' : 'notifications-outline'}
+            size={16}
+            color={isRsvpd ? colors.white : colors.maroon}
+          />
+          <Text style={[styles.rsvpText, isRsvpd && styles.rsvpTextActive]}>
+            {isRsvpd ? 'Reminder On' : 'Remind Me'}
+          </Text>
+        </TouchableOpacity>
+
         {/* Disable Check-In button if event has ended or user is not within radius or already checked in */}
         <TouchableOpacity 
           style={[styles.ctaButton, (status.isEnded || !isWithinRadius || hasCheckedIn) && styles.ctaDisabled]} 
