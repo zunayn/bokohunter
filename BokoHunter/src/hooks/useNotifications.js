@@ -22,9 +22,23 @@ export const useNotifications = (userId) => {
     Notifications.getLastNotificationResponseAsync().then(response => {
       if (response) {
         console.log('[useNotifications] Killed-state tap detected on boot.');
-        // Persist to the in-app Alerts feed so the notification is visible
-        const { title, body, data } = response.notification.request.content;
-        addNotification({ title, body, data: data ?? {} });
+        // Only persist *recent* taps to avoid "ghost" alerts during dev reloads.
+        // Also use Expo's request identifier as a stable id to dedupe.
+        const n = response.notification;
+        const ageMs = n?.date ? (Date.now() - new Date(n.date).getTime()) : null;
+        const isRecent = typeof ageMs === 'number' ? ageMs >= 0 && ageMs < 10 * 60 * 1000 : true;
+        if (isRecent) {
+          const { title, body, data } = n.request.content;
+          addNotification({
+            id: n.request.identifier,
+            title,
+            body,
+            data: data ?? {},
+            receivedAt: n?.date ? new Date(n.date).toISOString() : undefined,
+          });
+        } else {
+          console.log('[useNotifications] Ignoring stale killed-state response (prevents ghost alert).');
+        }
         handleKilledStateTap(response);
       }
     });
