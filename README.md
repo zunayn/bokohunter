@@ -267,6 +267,29 @@ Anubhav:
 
 
 
+#### **Tim Sparks**: "Created new location-tracking system, cleaned up event-related code, added security to event database, added logic for handling conditions for event check-ins."
+
+* **Jira Task: BA-140 - Create GPS permission handling logic**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-140) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/commits/52eecb8e0c4d172f69de37bb3f8dc54545c105b9)
+* **Jira Task: BA-138 - Create logic for checking location and other requirements before allowing a user into an event**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-138) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/commits/ce9131619726e2206e00b598c9dbaceec73feae1)
+* **Jira Task: BA-177 - create start and end for events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-177) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/f1b54f59ff98262c2c51ef08b6c1e387a3a7dd3f)
+* **Jira Task: BA-173 - Polish global event data code**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-173) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/71abf7b80014ed2376d7b896269629d3f3fa3260)
+* **Jira Task: BA-176 - Refactor completed events code to work better with global events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-176) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/514f67d87662ce8da9fb8550c09431b54f53d81d)
+* **Jira Task: BA-178 - Fix 'keys' error for completed events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-178) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/2174d4101b1656052ac016396af791101f2ad0f5)
+* **Jira Task: BA-172 - Real PR Add RLS to global event table**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-172) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/3fac1819c88449c0330eef22f5132593e40122e0)
+* **Jira Task: BA-179 - Real PR Add live user location updates to UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-179) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/0c9370e25bc5eec25e515eb6c427afabccae6bd3)
+* **Jira Task: BA-181 - Add UI for completed events list**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-181) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/c5685fb7842214c7f936dd025db1245cc816e9af)
+* **Jira Task: BA-142 - Refactor event check-in code**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-142) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/95725346ceea78a689d2a26ee9cee12da126ad84)
+
 
 ### Campus Map
 Interactive map displaying Texas State campus with marked event locations. Users can browse the map to see available events and navigate to specific locations. The map provides real-time updates when new events are added.
