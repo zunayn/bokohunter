@@ -251,15 +251,7 @@ Anubhav:
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-68) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/40e2773)
 * **Jira Task: BA-198 - Test Execution and Results**
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-198) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/719d332)
-
-
-## Next Steps for Sprint 4
-
-#### **Nojan**:
-* **Friend-request notifications:** Extend the push pipeline so incoming friend requests trigger a clear in-app alert and (where appropriate) a device notification, reusing existing token lookup and routing patterns from event and social notifications.
-
-* **Messaging performance and code quality:** Profile chat-related screens and services, trim redundant re-renders and subscriptions, and tighten Supabase Realtime usage so direct messaging stays responsive and the codebase is easier to maintain.
-
+    
 
 ### Campus Map
 Interactive map displaying Texas State campus with marked event locations. Users can browse the map to see available events and navigate to specific locations. The map provides real-time updates when new events are added.
