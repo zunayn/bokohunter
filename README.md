@@ -253,6 +253,21 @@ Anubhav:
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-198) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/719d332)
     
 
+
+#### **Zunain Nazir**: "Desgined and implemented a way for spontaneous creation of events based on user activity in that location in an event-driven fasgion (webhooks, edge functions, LLM integration). Refactored the codebase and added search functionality, events page, updated the map UI and event card and check-in functionality, and added unit-tests for the code."
+
+* **Jira Task: BA-148 - Add unit-tests for BokoHunter**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-148) | [Bitbucket Pull Request #62](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/62)
+* **Jira Task: BA-145 - Implement user clustering logic by storing long, lat of photo/post location & compare it with existing posts from a plausible post distance and add to events table in DB. **
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-145) | [Bitbucket Pull Request #49](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/49)
+* **Jira Task: BA-147 - Implement search feature to search for events and people**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Pull Request #58](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/58)
+* **Jira Task: BA-146 - Refactor code and improve UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Pull Request #81](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/81)
+
+
+
+
 ### Campus Map
 Interactive map displaying Texas State campus with marked event locations. Users can browse the map to see available events and navigate to specific locations. The map provides real-time updates when new events are added.
 #### User Stories:
