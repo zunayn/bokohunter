@@ -222,6 +222,44 @@ Anubhav:
 * Fix fetch error that sometimes occurs on TXST wi-fi
 * Make a dedicated Event screen
 
+## Sprint 3
+### Contributions
+
+#### **Nojan Devkota**: "Implemented event-driven push from Supabase (global-events webhook, on-create Edge Function, Expo integration), deep-linking for map and social feed plus dual interaction webhooks, RSVP schema and UI, timed reminder cron with batch deduplication, and unit test planning with execution coverage."
+
+* **Jira Task: BA-158 - Configure Supabase Global Events Webhook**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/ddcb775)
+* **Jira Task: BA-159 - Develop on-event-created Edge Function**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-159) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/e3f8b9f)
+* **Jira Task: BA-160 - Integrate Edge Function with Expo Push API**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-160) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/e02086f)
+* **Jira Task: BA-161 - Implement Deep-Linking Notification Routing**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-161) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/9aea45d)
+* **Jira Task: BA-163 - Configure Dual Interaction Webhooks**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-163) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/32a91fb)
+* **Jira Task: BA-166 - Social Feed Deep-Linking Configuration**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-166) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/581c237)
+* **Jira Task: BA-168 - Architect 'Event RSVPs' Database Schema**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-168) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/8b0ff6c)
+* **Jira Task: BA-169 - Design Frontend RSVP Button UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-169) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/ca752bd)
+* **Jira Task: BA-170 - Develop Timed Notification Cron Job**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-170) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/522e264)
+* **Jira Task: BA-171 - Batch Processing and Redundancy Prevention**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-171) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/0b0076b)
+* **Jira Task: BA-68 - Unit Test Plan**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-68) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/40e2773)
+* **Jira Task: BA-198 - Test Execution and Results**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-198) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/719d332)
+
+
+## Next Steps for Sprint 4
+
+#### **Nojan**:
+* **Friend-request notifications:** Extend the push pipeline so incoming friend requests trigger a clear in-app alert and (where appropriate) a device notification, reusing existing token lookup and routing patterns from event and social notifications.
+
+* **Messaging performance and code quality:** Profile chat-related screens and services, trim redundant re-renders and subscriptions, and tighten Supabase Realtime usage so direct messaging stays responsive and the codebase is easier to maintain.
+
 
 ### Campus Map
 Interactive map displaying Texas State campus with marked event locations. Users can browse the map to see available events and navigate to specific locations. The map provides real-time updates when new events are added.
