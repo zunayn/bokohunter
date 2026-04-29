@@ -253,12 +253,32 @@ Anubhav:
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-198) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/719d332)
     
 
+#### **Anubhav Dhungana**: "Implemented a fully functional and bug-free freindship management and social connections architecture. Secured access issues with database and transitioned to proper auth system for logging in, creating posts, comments, sending freind requests and conducitng direct messaging."
+
+* **Jira Task: Camera UI Polishing & Theme Integration**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-150) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/39)
+* **Jira Task: Implement Image Filter Module for Post-Capture Review**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-151) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/48)
+* **Jira Task: Transition to Secure UserID & RLS Integration**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-152) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/60)
+* **Jira Task: Architect Social Schema (Friendships & Messaging)**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-154) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/47)
+* **Jira Task: Friend Discovery & Relationship Management Interface**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-155) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/66)
+* **Jira Task: Real-time Direct Messaing MVP**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-156) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/68)
+* **Jira Task: Unit Testing Plan**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-159) | [Bitbucket Pull Request Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/7f84b6333a4ec74e1449ca2a53d60da16d18ff02)
+* **Jira Task: Test Execution and Results**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-196) | [Bitbucket Pull Request Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/6afe4f39328fe51462e25f911975aab0373c7ea6)
+
+
 
 #### **Zunain Nazir**: "Desgined and implemented a way for spontaneous creation of events based on user activity in that location in an event-driven fasgion (webhooks, edge functions, LLM integration). Refactored the codebase and added search functionality, events page, updated the map UI and event card and check-in functionality, and added unit-tests for the code."
 
 * **Jira Task: BA-148 - Add unit-tests for BokoHunter**
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-148) | [Bitbucket Pull Request #62](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/62)
-* **Jira Task: BA-145 - Implement user clustering logic by storing long, lat of photo/post location & compare it with existing posts from a plausible post distance and add to events table in DB. **
+* **Jira Task: BA-145 - Implement user clustering logic by storing long, lat of photo/post location & compare it with existing posts from a plausible post distance and add to events table in DB.**
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-145) | [Bitbucket Pull Request #49](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/49)
 * **Jira Task: BA-147 - Implement search feature to search for events and people**
     * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Pull Request #58](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/58)
