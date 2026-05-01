@@ -9,8 +9,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 import { validateRequest } from "./validator.ts";
-import { getTokensByUserIds, getAllTokens } from "./tokenRepository.ts";
-import { sendPushNotifications } from "./pushService.ts";
+import { getTokensByUserIds, getAllTokens } from "../_shared/tokenRepository.ts";
+import { sendPushNotifications } from "../_shared/pushService.ts";
 
 Deno.serve(async (req: Request): Promise<Response> => {
   // ── Only accept POST ──────────────────────────────────────────────

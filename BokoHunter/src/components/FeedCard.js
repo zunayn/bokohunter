@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,23 +7,25 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import {
   toggleLike,
-  fetchLikeCount,
   fetchCommentCount,
   fetchComments,
   addComment,
 } from '../services/postInteractionService';
+import { sendFriendRequest } from '../services/socialService';
 
 const LIKE_RED = '#D94452';
 
-export default function FeedCard({ post }) {
-  const { imageUri, title, description, tags, studentName } = post;
+export default function FeedCard({ post, currentUserId, isFriend, onFriendRequestSent }) {
+  const { imageUri, title, description, tags, studentName, userId, username, displayName } = post;
   const [aspectRatio, setAspectRatio] = useState(4 / 3);
   const [showComments, setShowComments] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (imageUri) {
@@ -33,13 +35,55 @@ export default function FeedCard({ post }) {
     }
   }, [imageUri]);
 
+  const isOwnPost = currentUserId && userId && userId === currentUserId;
+  const showAddFriend = userId && !isOwnPost;
+
+  async function handleAddFriend() {
+    if (isFriend || sending) return;
+    setSending(true);
+    const result = await sendFriendRequest(userId);
+    setSending(false);
+    if (result.success) {
+      onFriendRequestSent?.(userId);
+    } else {
+      Alert.alert('Error', result.error || 'Could not send friend request.');
+    }
+  }
+
   return (
     <View style={styles.card}>
-      <Image
-        source={{ uri: imageUri }}
-        style={[styles.image, { aspectRatio }]}
-        resizeMode="cover"
-      />
+      <View>
+        <Image
+          source={{ uri: imageUri }}
+          style={[styles.image, { aspectRatio }]}
+          resizeMode="cover"
+        />
+
+        {(displayName || username) && (
+          <View style={styles.identityOverlay}>
+            {displayName && (
+              <Text style={styles.displayNameText}>{displayName}</Text>
+            )}
+            {username && (
+              <Text style={styles.usernameText}>@{username}</Text>
+            )}
+          </View>
+        )}
+
+        {showAddFriend && (
+          <TouchableOpacity
+            style={styles.addFriendButton}
+            onPress={handleAddFriend}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={isFriend ? 'checkmark-circle' : 'person-add-outline'}
+              size={22}
+              color={isFriend ? colors.gold : colors.white}
+            />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>{title}</Text>
@@ -65,7 +109,7 @@ export default function FeedCard({ post }) {
         ) : null}
 
         <View style={styles.actionRow}>
-          <LikeButton postId={post.id} />
+          <LikeButton postId={post.id} initialCount={post.likeCount ?? 0} initialLiked={post.userLiked ?? false} />
           <TouchableOpacity
             style={styles.commentToggleRow}
             onPress={() => setShowComments(prev => !prev)}
@@ -88,20 +132,14 @@ export default function FeedCard({ post }) {
   );
 }
 
-function LikeButton({ postId }) {
-  const [liked, setLiked] = useState(false);
-  const [count, setCount] = useState(0);
+function LikeButton({ postId, initialCount, initialLiked }) {
+  const [liked, setLiked] = useState(initialLiked);
+  const [count, setCount] = useState(initialCount);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchLikeCount(postId);
-      if (result.success && !cancelled) {
-        setCount(result.count);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [postId]);
+    setLiked(initialLiked);
+    setCount(initialCount);
+  }, [initialCount, initialLiked]);
 
   async function handlePress() {
     const prevLiked = liked;
@@ -134,16 +172,24 @@ function CommentSection({ postId }) {
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+
+  const loadComments = useCallback(async () => {
+    setLoading(true);
+    setFetchError(null);
+    const result = await fetchComments(postId);
+    if (result.success) {
+      setComments(result.data);
+    } else {
+      console.error('Failed to load comments:', result.error);
+      setFetchError(result.error);
+    }
+    setLoading(false);
+  }, [postId]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchComments(postId);
-      if (result.success && !cancelled) setComments(result.data);
-      if (!cancelled) setLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [postId]);
+    loadComments();
+  }, [loadComments]);
 
   async function handleSubmit() {
     if (!text.trim() || submitting) return;
@@ -153,6 +199,8 @@ function CommentSection({ postId }) {
     if (result.success) {
       setComments(prev => [result.data, ...prev]);
       setText('');
+    } else {
+      Alert.alert('Comment failed', result.error || 'Could not post comment.');
     }
     setSubmitting(false);
   }
@@ -200,6 +248,10 @@ function CommentSection({ postId }) {
 
       {loading ? (
         <ActivityIndicator size="small" color={colors.maroon} style={{ marginTop: 8 }} />
+      ) : fetchError ? (
+        <TouchableOpacity onPress={loadComments} activeOpacity={0.7} style={{ alignItems: 'center', marginTop: 10 }}>
+          <Text style={styles.noComments}>Could not load comments. Tap to retry.</Text>
+        </TouchableOpacity>
       ) : comments.length === 0 ? (
         <Text style={styles.noComments}>No comments yet. Be the first!</Text>
       ) : (
@@ -207,7 +259,9 @@ function CommentSection({ postId }) {
           <View key={c.id} style={styles.commentItem}>
             <View style={styles.commentHeader}>
               <Ionicons name="person-circle-outline" size={16} color={colors.slate + '90'} />
-              <Text style={styles.commentAuthor}>Anonymous</Text>
+              <Text style={styles.commentAuthor}>
+                {c.profiles?.display_name || c.profiles?.username || 'Anonymous'}
+              </Text>
               <Text style={styles.commentTime}>{formatTime(c.created_at)}</Text>
             </View>
             <Text style={styles.commentText}>{c.content}</Text>
@@ -229,6 +283,40 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     backgroundColor: colors.slate,
+  },
+  identityOverlay: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    alignItems: 'flex-end',
+  },
+  displayNameText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  usernameText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '500',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+    marginTop: 1,
+  },
+  addFriendButton: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   body: {
     padding: 14,

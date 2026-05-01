@@ -1,3 +1,6 @@
+// Note: this code may change significantly in the future as
+// we move to using postGIS for storing location data.
+
 export const createLocation = (latitude, longitude, timestamp = Date.now()) => {
     return {
         latitude: parseFloat(latitude),

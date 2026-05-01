@@ -1,23 +1,19 @@
-import React from 'react';
-import { LogBox } from 'react-native'; // ADDED-Nojan
+import React, { useContext } from 'react';
+import { LogBox } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import * as Notifications from 'expo-notifications'; // ADDED-Nojan
-import { useNotifications } from './src/hooks/useNotifications'; // ADDED-Nojan
+import * as Notifications from 'expo-notifications';
+import { useNotifications } from './src/hooks/useNotifications';
 import RootNavigator from './src/app/navigation/RootNavigation';
 import { navigationRef } from './src/utils/NavigationRef';
 import { UserProvider } from './src/context/UserContext';
+import UserContext from './src/context/UserContext';
 import { CompletedEventProvider } from './src/context/CompletedEventContext';
 import { PostProvider } from './src/context/PostContext';
-import {GlobalEventProvider} from './src/context/GlobalEventContext';
+import { GlobalEventProvider } from './src/context/GlobalEventContext';
 import { NotificationProvider } from './src/context/NotificationContext';
 
-const Tab = createBottomTabNavigator(); 
-
-// Ignore SDK noise (ADDED) - Nojan
 LogBox.ignoreLogs(['expo-notifications']);
 
-// Global configuration for notifications (ADDED) -Nojan
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -26,12 +22,10 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// AppContent is a separate component so that useNotifications (which calls
-// useNotificationFeed internally) runs inside the NotificationProvider tree.
 function AppContent() {
-  // Current setup uses a null placeholder while auth is under development.
-  // TODO: Replace null with actual userId to enable reactive token sync.
-  useNotifications(null);
+  const { session } = useContext(UserContext);
+  const userId = session?.user?.id ?? null;
+  useNotifications(userId);
 
   return (
     <NavigationContainer ref={navigationRef}>

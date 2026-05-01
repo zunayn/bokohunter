@@ -1,11 +1,12 @@
 import React, { useMemo, useState, useRef, useEffect, useContext } from 'react';
 import MapView, { Heatmap, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import SnapchatTopBar from '../../components/SnapchatTopBar';
 import { colors } from '../../theme/colors';
 import { useMapEvents } from './hooks/useMapEvents';
+import { useLocation } from './hooks/useLocation';
 import SelectedEventCard from './components/SelectedEventCard';
 // import MapLegend from './components/MapLegend';
 import { getMarkerColorByType } from './utils/mapEventColors';
@@ -16,13 +17,19 @@ import UserContext from '../../context/UserContext'
 import { usePosts } from '../../context/PostContext';
 import CheckInModal from './components/CheckInModal';
 import { supabase } from '../../../supabase';
+import CompletedEventContext from '../../context/CompletedEventContext';
+//import { submitPost } from '../../services/photoService';
+import { createPhotoRecord, createPostRecord } from '../../services/photoService';
 
 
 export default function MapScreen() {
   const { user } = useContext(UserContext);
   const events = useMapEvents();
+  const userLocation = useLocation();
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
+  const { completedEvents } = useContext(CompletedEventContext);
+  const { addCompletedEvent } = useContext(CompletedEventContext);
 
   const customMapStyleArray = [
     {
@@ -66,13 +73,32 @@ export default function MapScreen() {
     },
         ]
 
-  // const heatPoints = useMemo(() => {
-  // return events.map(event => ({
-  //   latitude: event.lat,
-  //   longitude: event.lng,
-  //   weight: event.weight,
-  //   }));
-  // }, [events]);
+  
+
+  const handleSearchResultPress = (searchItem) => {
+    if (searchItem.search_type === 'event') {
+      // Find the fully populated event object from our local map state
+      const targetEvent = events.find(e => e.id === searchItem.id);
+      
+      if (targetEvent && mapRef.current) {
+        // Automatically select the pin to open the SelectedEventCard
+        setSelectedEventId(targetEvent.id);
+        
+        // Pan the camera smoothly to the event
+        mapRef.current.animateCamera({
+          center: {
+            latitude: targetEvent.lat - 0.0015, // Account for bottom UI card offset
+            longitude: targetEvent.lng,
+          },
+          zoom: 18, 
+        }, { duration: 800 });
+      }
+    } else if (searchItem.search_type === 'person') {
+      // If it's a person, navigate to their profile!
+      // (Make sure 'UserProfile' matches the name of the route in your navigation stack)
+      navigation.navigate('UserProfile', { userId: searchItem.id });
+    }
+  };
 
   // Use real event data for the heatmap, and artificially spread popular events
   const heatPoints = useMemo(() => {
@@ -118,7 +144,7 @@ export default function MapScreen() {
 
 
   const mapRef = useRef(null);
-  const [userLocation, setUserLocation] = useState(null);
+
   const [isSatellite, setIsSatellite] = useState(true);
 
   const { addPoints } = useContext(UserContext);
@@ -191,6 +217,42 @@ export default function MapScreen() {
   }
 };
 
+const route = useRoute();
+
+useEffect(() => {
+    if (route.params?.autoOpenEvent) {
+      const activeEvent = route.params.autoOpenEvent;
+      
+      // Select the pin on the map so it highlights in gold
+      setSelectedEventId(activeEvent.id);
+      
+      // Pan the camera smoothly to the active event
+      if (mapRef.current) {
+        mapRef.current.animateCamera({
+          center: {
+            latitude: activeEvent.lat - 0.0015, // Keep your UI offset
+            longitude: activeEvent.lng,
+          },
+          zoom: 18, 
+        }, { duration: 800 });
+      }
+
+      // Award points and log history
+      addCompletedEvent(activeEvent, null);
+      const pointsToAward = activeEvent.pointsValue || 50;
+      addPoints(pointsToAward);
+
+      // Setup and open the Check-In Modal!
+      setCheckedInEvent(activeEvent);
+      setModalVisible(true);
+
+      navigation.setParams({ 
+        autoOpenEvent: undefined, 
+        checkInPhotoUri: undefined 
+      });
+    }
+  }, [route.params?.autoOpenEvent]);
+
   return (
     <SafeAreaView style={styles.screenContainer}>
       <StatusBar style="light" />
@@ -207,10 +269,7 @@ export default function MapScreen() {
   customMapStyle={customMapStyleArray}
   showsUserLocation={true}
   showsMyLocationButton={true}
-  onUserLocationChange={(event) => {
-    // Continuously update the userLocation state as they move
-    setUserLocation(event.nativeEvent.coordinate);
-  }}
+  
   initialRegion={{
     latitude: 29.8883,
     longitude: -97.9384,
@@ -303,14 +362,22 @@ export default function MapScreen() {
           event={selectedEvent} 
           userLocation={userLocation}
           onCheckIn={(eventData) => {
-            // 1. Save the event data
+
+            navigation.navigate('Camera', {
+            screen: 'Camera', // Adjust this to your actual Camera screen name
+            params: { checkingInTo: event }
+          });
+            // 1. Add event to history
+            addCompletedEvent(eventData, null);
+            
+            // 2. Set event to "checked in"
             setCheckedInEvent(eventData);
             
-            // 2. Award points in the background
-            const pointsToAward = eventData.points_reward || 50;
+            // 3. Award points in the background
+            const pointsToAward = eventData.pointsValue || 50;
             addPoints(pointsToAward);
             
-            // 3. Trigger the modal to open
+            // 4. Trigger the modal to open
             setModalVisible(true);
           }} 
         />
@@ -321,40 +388,86 @@ export default function MapScreen() {
           pointsAwarded={checkedInEvent?.points_reward || 50}
           onClose={() => setModalVisible(false)}
           onPost={async ({ title, description }) => {
-            
-            // Add the post to context
-            addPost({
-              id: Date.now().toString(),
-              title: title || `Checked into ${checkedInEvent?.title}`,
-              description: description,
-              imageUri: checkedInEvent?.image_url,
-              studentName: 'You',
-              tags: [checkedInEvent?.type || 'Event'],
-            });
 
-            // 2. Update the attendee list in Supabase
-            if (checkedInEvent?.id) {
-              // We fetch the current list and add a new placeholder ID (or real User ID)
-              const currentAttendees = checkedInEvent.attendees || [];
+            console.log("Beginning of post process. User:", user);
+            const currentLng = userLocation?.longitude || -97.9384; 
+            const currentLat = userLocation?.latitude || 29.8883;
+            
+            // Format for PostGIS 
+            const locationPoint = `SRID=4326;POINT(${currentLng} ${currentLat})`;
+            try {
+              const { data: { user }, error: authError } = await supabase.auth.getUser();
+              if (authError || !user) {
+                console.error("Authentication error:", authError);
+                alert('Authentication Error', 'You must be signed in to post.');
+                return;
+              }
+
+              console.log("User authenticated successfully:", user.id);
               
-              const { error } = await supabase
-                .from('events')
-                .update({ 
-                  attendees: [...currentAttendees, 'user-id-placeholder'] 
-                })
-                .eq('id', checkedInEvent.id);
+              // Prepare metadata for the post
+              const photoResult = await createPhotoRecord({
+                user_id: user.id,
+                image_url: checkedInEvent.photo_url || 'https://via.placeholder.com/300', // Fallback image
+                event_id: checkedInEvent.id,
+                timestamp: new Date().toISOString(),
+              });
 
-              if (error) console.error("Error updating attendees:", error.message);
+              if (!photoResult.success) {
+                console.error("Error creating photo record:", photoResult.error);
+                return;
+              }
+              else
+              {
+                console.log("Photo record created successfully:", photoResult.data);
+              }
+
+              const postResult = await createPostRecord({
+                photo_id: photoResult.data.id,
+                user_id: user.id,
+                title: title || `Checked in at ${checkedInEvent.title}`,
+                description: description || '',
+                tags: ['check-in', checkedInEvent.eventType],
+              });
+
+              if (!postResult.success) {
+                console.error("Error creating post record:", postResult.error);
+                return;
+              }
+              else
+              {
+                console.log("Post record created successfully:", postResult.data);
+              }
+
+              // 2. Update the attendee list in Supabase
+              if (checkedInEvent?.id) {
+                // We fetch the current list and add a new placeholder ID (or real User ID)
+                const currentAttendees = checkedInEvent.attendees || [];
+                // const locationPoint = `SRID=4326;POINT(${longitude} ${latitude})`;
+                
+                const { error } = await supabase
+                  .from('global_events')
+                  .update({ 
+                    attendees: [...currentAttendees, 'user-id-placeholder'] 
+                  })
+                  .eq('id', checkedInEvent.id);
+
+                if (error) console.error("Error updating attendees:", error.message);
+              }
+
+              // Hide the modal instantly
+              setModalVisible(false);
+              
+              // Wait 300ms for the modal fade-out animation to finish, THEN navigate
+              setTimeout(() => {
+                navigation.navigate('Feed', { checkInSuccess: true });
+              }, 300);
             }
-
-            // Hide the modal instantly
-            setModalVisible(false);
-            
-            // Wait 300ms for the modal fade-out animation to finish, THEN navigate
-            setTimeout(() => {
-              navigation.navigate('Feed', { checkInSuccess: true });
-            }, 300);
-          }}
+            catch (err) {
+              console.error("Error during post creation:", err); 
+            }
+          }
+        }
         />
 </View>
     </SafeAreaView>

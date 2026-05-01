@@ -73,16 +73,23 @@ export function NotificationProvider({ children }) {
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
-  const addNotification = useCallback(({ title, body, data = {} }) => {
+  const addNotification = useCallback(({ id, title, body, data = {}, receivedAt }) => {
+    const stableId =
+      (id && String(id).trim().length > 0)
+        ? String(id)
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const newItem = {
-      id: Date.now().toString(),
+      id: stableId,
       title,
       body,
       data,
-      receivedAt: new Date().toISOString(),
+      receivedAt: receivedAt || new Date().toISOString(),
     };
 
-    setNotifications(prev => [newItem, ...prev].slice(0, MAX_NOTIFICATIONS));
+    setNotifications((prev) => {
+      if (prev.some((n) => n.id === stableId)) return prev;
+      return [newItem, ...prev].slice(0, MAX_NOTIFICATIONS);
+    });
   }, []);
 
   return (

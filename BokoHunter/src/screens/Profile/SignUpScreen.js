@@ -6,7 +6,7 @@ import { colors } from '../../theme/colors';
 import { supabase, isValidTxStateEmail } from '../../../supabase';
 import FloatingInput from './FloatingInput';
 
-export default function SignUpScreen() {
+export default function SignUpScreen({ onSwitchToLogin }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,7 +14,6 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState('');
-  const [success, setSuccess] = useState(false);
 
   const validate = () => {
     const next = {};
@@ -43,8 +42,9 @@ export default function SignUpScreen() {
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
+      const trimmedEmail = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
         password,
         options: {
           data: { full_name: name.trim() },
@@ -53,36 +53,29 @@ export default function SignUpScreen() {
 
       if (error) {
         setServerError(error.message);
-      } else {
-        setSuccess(true);
+        return;
+      }
+
+      if (data?.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: data.user.id,
+            username: trimmedEmail.split('@')[0],
+            display_name: name.trim(),
+          });
+
+        if (profileError) {
+          console.warn('Profile insert failed:', profileError.message);
+        }
       }
     } catch (e) {
+      console.log('caught error:', e.message);
       setServerError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
   };
-
-if (success) {
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.cloud, justifyContent: 'center', alignItems: 'center', padding: 32 }}>
-      <View style={{
-        width: 80, height: 80, borderRadius: 40,
-        backgroundColor: colors.maroon,
-        justifyContent: 'center', alignItems: 'center',
-        marginBottom: 16,
-      }}>
-        <Ionicons name="checkmark" size={40} color={colors.white} />
-      </View>
-      <Text style={{ fontSize: 26, fontWeight: '800', color: colors.maroon, marginBottom: 8 }}>
-        You're all set!
-      </Text>
-      <Text style={{ fontSize: 15, color: colors.slate, opacity: 0.7, textAlign: 'center' }}>
-        Welcome to BokoHunter, {name}!
-      </Text>
-    </SafeAreaView>
-  );
-}
 
 
   return (
@@ -182,6 +175,14 @@ if (success) {
             <Text style={{ color: colors.maroon, fontWeight: '800' }}>Create Account</Text>
           )}
         </TouchableOpacity>
+
+        {onSwitchToLogin && (
+          <TouchableOpacity onPress={onSwitchToLogin} style={{ marginTop: 16, alignItems: 'center' }}>
+            <Text style={{ color: colors.maroon, fontSize: 14 }}>
+              Already have an account? <Text style={{ fontWeight: '800' }}>Login</Text>
+            </Text>
+          </TouchableOpacity>
+        )}
 
       </ScrollView>
     </SafeAreaView>

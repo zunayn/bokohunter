@@ -17,6 +17,10 @@ dist/
 build/
 *.jsbundle
 
+# Firebase credentials
+google-services.json
+GoogleService-Info.plist
+
 # IDE
 .vscode/
 .idea/
@@ -42,3 +46,17 @@ coverage/
 .parcel-cache
 .next
 out
+
+# Native Build Folders (Expo CNG)
+/android/
+/ios/
+
+# EAS / App Store Credentials
+*.jks
+*.keystore
+*.p8
+*.p12
+credentials.json
+
+# Firebase Service Account Key (CRITICAL)
+*firebase-adminsdk*.json

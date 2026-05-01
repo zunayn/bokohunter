@@ -35,7 +35,25 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT * 0.35,
     borderRadius: 14,
     backgroundColor: colors.slate,
+  },
+  imagePreviewWrapper: {
+    position: 'relative',
     marginBottom: 20,
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  filterBadgeText: {
+    color: colors.gold,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   label: {
     fontSize: 14,

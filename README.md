@@ -222,6 +222,94 @@ Anubhav:
 * Fix fetch error that sometimes occurs on TXST wi-fi
 * Make a dedicated Event screen
 
+## Sprint 3
+### Contributions
+
+#### **Nojan Devkota**: "Implemented event-driven push from Supabase (global-events webhook, on-create Edge Function, Expo integration), deep-linking for map and social feed plus dual interaction webhooks, RSVP schema and UI, timed reminder cron with batch deduplication, and unit test planning with execution coverage."
+
+* **Jira Task: BA-158 - Configure Supabase Global Events Webhook**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/ddcb775)
+* **Jira Task: BA-159 - Develop on-event-created Edge Function**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-159) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/e3f8b9f)
+* **Jira Task: BA-160 - Integrate Edge Function with Expo Push API**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-160) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/e02086f)
+* **Jira Task: BA-161 - Implement Deep-Linking Notification Routing**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-161) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/9aea45d)
+* **Jira Task: BA-163 - Configure Dual Interaction Webhooks**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-163) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/32a91fb)
+* **Jira Task: BA-166 - Social Feed Deep-Linking Configuration**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-166) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/581c237)
+* **Jira Task: BA-168 - Architect 'Event RSVPs' Database Schema**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-168) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/8b0ff6c)
+* **Jira Task: BA-169 - Design Frontend RSVP Button UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-169) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/ca752bd)
+* **Jira Task: BA-170 - Develop Timed Notification Cron Job**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-170) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/522e264)
+* **Jira Task: BA-171 - Batch Processing and Redundancy Prevention**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-171) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/0b0076b)
+* **Jira Task: BA-68 - Unit Test Plan**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-68) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/40e2773)
+* **Jira Task: BA-198 - Test Execution and Results**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-198) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/719d332)
+    
+
+#### **Anubhav Dhungana**: "Implemented a fully functional and bug-free freindship management and social connections architecture. Secured access issues with database and transitioned to proper auth system for logging in, creating posts, comments, sending freind requests and conducitng direct messaging."
+
+* **Jira Task: Camera UI Polishing & Theme Integration**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-150) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/39)
+* **Jira Task: Implement Image Filter Module for Post-Capture Review**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-151) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/48)
+* **Jira Task: Transition to Secure UserID & RLS Integration**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-152) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/60)
+* **Jira Task: Architect Social Schema (Friendships & Messaging)**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-154) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/47)
+* **Jira Task: Friend Discovery & Relationship Management Interface**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-155) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/66)
+* **Jira Task: Real-time Direct Messaing MVP**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-156) | [Bitbucket Pull Request Commit](https://bitbucket.org/%7B67015bb9-a100-417d-a221-dd4f1300a85e%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/pull-requests/68)
+* **Jira Task: Unit Testing Plan**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-159) | [Bitbucket Pull Request Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/7f84b6333a4ec74e1449ca2a53d60da16d18ff02)
+* **Jira Task: Test Execution and Results**
+    *  [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-196) | [Bitbucket Pull Request Commit](https://bitbucket.org/cs3398-europa-s26/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/6afe4f39328fe51462e25f911975aab0373c7ea6)
+
+
+
+#### **Zunain Nazir**: "Desgined and implemented a way for spontaneous creation of events based on user activity in that location in an event-driven fasgion (webhooks, edge functions, LLM integration). Refactored the codebase and added search functionality, events page, updated the map UI and event card and check-in functionality, and added unit-tests for the code."
+
+* **Jira Task: BA-148 - Add unit-tests for BokoHunter**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-148) | [Bitbucket Pull Request #62](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/62)
+* **Jira Task: BA-145 - Implement user clustering logic by storing long, lat of photo/post location & compare it with existing posts from a plausible post distance and add to events table in DB.**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-145) | [Bitbucket Pull Request #49](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/49)
+* **Jira Task: BA-147 - Implement search feature to search for events and people**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Pull Request #58](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/58)
+* **Jira Task: BA-146 - Refactor code and improve UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-158) | [Bitbucket Pull Request #81](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/pull-requests/81)
+
+
+
+#### **Tim Sparks**: "Created new location-tracking system, cleaned up event-related code, added security to event database, added logic for handling conditions for event check-ins."
+
+* **Jira Task: BA-140 - Create GPS permission handling logic**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-140) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/commits/52eecb8e0c4d172f69de37bb3f8dc54545c105b9)
+* **Jira Task: BA-138 - Create logic for checking location and other requirements before allowing a user into an event**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-138) | [Bitbucket Merge Commit](https://bitbucket.org/cs3398-europa-s26/europa_s26_project/commits/ce9131619726e2206e00b598c9dbaceec73feae1)
+* **Jira Task: BA-177 - create start and end for events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-177) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/f1b54f59ff98262c2c51ef08b6c1e387a3a7dd3f)
+* **Jira Task: BA-173 - Polish global event data code**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-173) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/71abf7b80014ed2376d7b896269629d3f3fa3260)
+* **Jira Task: BA-176 - Refactor completed events code to work better with global events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-176) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/514f67d87662ce8da9fb8550c09431b54f53d81d)
+* **Jira Task: BA-178 - Fix 'keys' error for completed events**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-178) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/2174d4101b1656052ac016396af791101f2ad0f5)
+* **Jira Task: BA-172 - Real PR Add RLS to global event table**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-172) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/3fac1819c88449c0330eef22f5132593e40122e0)
+* **Jira Task: BA-179 - Real PR Add live user location updates to UI**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-179) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/0c9370e25bc5eec25e515eb6c427afabccae6bd3)
+* **Jira Task: BA-181 - Add UI for completed events list**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-181) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/c5685fb7842214c7f936dd025db1245cc816e9af)
+* **Jira Task: BA-142 - Refactor event check-in code**
+    * [Jira](https://cs3398-europa-s26.atlassian.net/browse/BA-142) | [Bitbucket Merge Commit](https://bitbucket.org/%7B%7D/%7Bb73602d4-e22b-44ea-af3f-907aa48272e6%7D/commits/95725346ceea78a689d2a26ee9cee12da126ad84)
+
 
 ### Campus Map
 Interactive map displaying Texas State campus with marked event locations. Users can browse the map to see available events and navigate to specific locations. The map provides real-time updates when new events are added.

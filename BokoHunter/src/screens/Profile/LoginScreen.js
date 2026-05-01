@@ -1,0 +1,138 @@
+import React, { useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../theme/colors';
+import { supabase, isValidTxStateEmail } from '../../../supabase';
+import FloatingInput from './FloatingInput';
+
+export default function LoginScreen({ onSwitchToSignUp }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState('');
+
+  const validate = () => {
+    const next = {};
+
+    if (!email.trim()) {
+      next.email = 'Email is required.';
+    } else if (!isValidTxStateEmail(email.trim().toLowerCase())) {
+      next.email = 'Must be a @txstate.edu or @students.txstate.edu email.';
+    }
+
+    if (!password) next.password = 'Password is required.';
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const handleLogin = async () => {
+    setServerError('');
+    if (!validate()) return;
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (error) {
+        setServerError(error.message);
+      }
+    } catch (e) {
+      console.log('caught error:', e.message);
+      setServerError('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.cloud }}>
+      <ScrollView contentContainerStyle={{ padding: 20 }}>
+
+        {/* Header */}
+        <View style={{ alignItems: 'center', paddingVertical: 32, gap: 8 }}>
+          <View style={{
+            width: 68, height: 68, borderRadius: 34,
+            backgroundColor: colors.maroon,
+            justifyContent: 'center', alignItems: 'center',
+          }}>
+            <Ionicons name="paw" size={32} color={colors.white} />
+          </View>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: colors.maroon }}>
+            BokoHunter
+          </Text>
+          <Text style={{ fontSize: 15, color: colors.slate, opacity: 0.6 }}>
+            Welcome back
+          </Text>
+        </View>
+
+        {/* Fields */}
+        <FloatingInput
+          label="Texas State University Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+        />
+        {!!errors.email && (
+          <Text style={{ color: 'red', fontSize: 12, marginBottom: 8, marginTop: -8 }}>
+            {errors.email}
+          </Text>
+        )}
+
+        <FloatingInput
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+        {!!errors.password && (
+          <Text style={{ color: 'red', fontSize: 12, marginBottom: 8, marginTop: -8 }}>
+            {errors.password}
+          </Text>
+        )}
+
+        {/* Server error */}
+        {!!serverError && (
+          <Text style={{ color: 'red', fontSize: 13, marginBottom: 8, textAlign: 'center' }}>
+            {serverError}
+          </Text>
+        )}
+
+        {/* Submit button */}
+        <TouchableOpacity
+          onPress={handleLogin}
+          disabled={loading}
+          style={{
+            backgroundColor: colors.gold,
+            paddingVertical: 14,
+            borderRadius: 52,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginTop: 8,
+            opacity: loading ? 0.7 : 1,
+          }}
+        >
+          {loading ? (
+            <ActivityIndicator color={colors.maroon} size="small" />
+          ) : (
+            <Text style={{ color: colors.maroon, fontWeight: '800' }}>Log In</Text>
+          )}
+        </TouchableOpacity>
+
+        {onSwitchToSignUp && (
+          <TouchableOpacity onPress={onSwitchToSignUp} style={{ marginTop: 16, alignItems: 'center' }}>
+            <Text style={{ color: colors.maroon, fontSize: 14 }}>
+              Need an account? <Text style={{ fontWeight: '800' }}>Sign up</Text>
+            </Text>
+          </TouchableOpacity>
+        )}
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

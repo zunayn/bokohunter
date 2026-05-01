@@ -1,15 +1,16 @@
 import React, { createContext, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import { supabase } from '../../supabase';
 const STORAGE_KEY = '@user_data';
 
-// context for storing user-related global state such as points
 const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
   const [currentPoints, setCurrentPoints] = useState(0);
   const [allTimePoints, setAllTimePoints] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isSessionLoaded, setIsSessionLoaded] = useState(false);
+  const [session, setSession] = useState(null);
 
   const addPoints = async (amount) => {
     if (!isLoaded)
@@ -67,11 +68,12 @@ export const UserProvider = ({ children }) => {
         const data = JSON.parse(json);
         setCurrentPoints(data.currentPoints || 0);
         setAllTimePoints(data.allTimePoints || 0);
-        console.log('Successfully loaded user data');
-        setIsLoaded(true);
       }
+      console.log('Successfully loaded user data');
     } catch (e) {
       console.warn('Failed to load user data', e);
+    } finally {
+      setIsLoaded(true);
     }
   };
 
@@ -99,6 +101,30 @@ export const UserProvider = ({ children }) => {
     saveUserData();
   }, [currentPoints, allTimePoints, isLoaded]);
 
+  React.useEffect(() => {
+    supabase.auth.getSession()
+      .then(({ data: { session }, error }) => {
+        if (error) {
+          console.warn('Stale session cleared:', error.message);
+          supabase.auth.signOut();
+          setSession(null);
+        } else {
+          setSession(session);
+        }
+      })
+      .catch(() => {
+        setSession(null);
+      })
+      .finally(() => {
+        setIsSessionLoaded(true);
+      });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
   return (
     <UserContext.Provider
       value={{
@@ -111,6 +137,10 @@ export const UserProvider = ({ children }) => {
         resetAllPoints,
         loadUserData,
         saveUserData,
+        session,
+        setSession,
+        isLoaded,
+        isSessionLoaded,
       }}
     >
       {children}

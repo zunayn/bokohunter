@@ -30,12 +30,16 @@ jest.mock('expo-media-library', () => ({
 jest.mock('expo-location', () => ({
     requestForegroundPermissionsAsync: jest.fn(),
     getCurrentPositionAsync: jest.fn(),
-    Accuracy: { High: 5 },
+    Accuracy: { High: 5, Balanced: 3 },
 }));
 
 const mockNavigate = jest.fn();
+const mockSetOptions = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-    useNavigation: () => ({ navigate: mockNavigate }),
+    useNavigation: () => ({
+        navigate: mockNavigate,
+        getParent: () => ({ setOptions: mockSetOptions }),
+    }),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -50,6 +54,19 @@ jest.mock('@expo/vector-icons', () => {
 
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 
+jest.mock('react-native-view-shot', () => {
+    const { forwardRef } = require('react');
+    const { View } = require('react-native');
+    const MockViewShot = forwardRef((props, ref) => <View {...props} ref={ref} />);
+    MockViewShot.displayName = 'MockViewShot';
+    return { __esModule: true, default: MockViewShot, captureRef: jest.fn() };
+});
+
+const mockApplyFilter = jest.fn();
+jest.mock('../../../services/filterService', () => ({
+    applyFilter: (...args) => mockApplyFilter(...args),
+}));
+
 // ─── Import mocked modules to configure per-test behavior ───
 import CameraScreen from '../CameraScreen';
 import { useCameraPermissions, __mockTakePictureAsync as mockTakePictureAsync } from 'expo-camera';
@@ -58,6 +75,7 @@ import * as Location from 'expo-location';
 
 // ─── Helpers ───
 const FAKE_PHOTO = { uri: 'file:///fake/photo.jpg' };
+const FAKE_FILTERED_URI = 'file:///tmp/filtered_photo.jpg';
 const FAKE_LOCATION = {
     coords: { latitude: 29.8833, longitude: -97.9414, altitude: 200 },
     timestamp: 1700000000000,
@@ -96,6 +114,7 @@ describe('CameraScreen', () => {
         jest.clearAllMocks();
         mockTakePictureAsync.mockResolvedValue(FAKE_PHOTO);
         Location.getCurrentPositionAsync.mockResolvedValue(FAKE_LOCATION);
+        mockApplyFilter.mockResolvedValue(null);
     });
 
     // ─── 1. Permission States ───
@@ -216,7 +235,7 @@ describe('CameraScreen', () => {
             await renderAndCapture();
 
             expect(Location.getCurrentPositionAsync).toHaveBeenCalledWith({
-                accuracy: 5,
+                accuracy: 3,
             });
             consoleSpy.mockRestore();
         });
@@ -283,10 +302,10 @@ describe('CameraScreen', () => {
 
     // ─── 5. Photo Review Bar ───
     describe('photo review bar', () => {
-        it('shows Retake, Save, and Okay buttons in preview mode', async () => {
+        it('shows Save, Retake, and Upload buttons in preview mode', async () => {
             const screen = await renderAndCapture();
-            expect(screen.getByTestId('retake-button')).toBeTruthy();
             expect(screen.getByTestId('save-button')).toBeTruthy();
+            expect(screen.getByTestId('retake-button')).toBeTruthy();
             expect(screen.getByTestId('okay-button')).toBeTruthy();
         });
 
@@ -379,21 +398,66 @@ describe('CameraScreen', () => {
         });
     });
 
-    // ─── 8. Okay / Navigate ───
-    describe('okay / navigate', () => {
-        it('navigates to the Map screen when Okay is pressed', async () => {
+    // ─── 8. Upload to Feed / Navigate ───
+    describe('upload to feed / navigate', () => {
+        it('navigates to CreatePost with original URI when filter is normal', async () => {
+            mockApplyFilter.mockResolvedValue(null);
             const screen = await renderAndCapture();
-            fireEvent.press(screen.getByTestId('okay-button'));
-            expect(mockNavigate).toHaveBeenCalledWith('Map');
-        });
 
-        it('clears the captured photo after pressing Okay', async () => {
-            const screen = await renderAndCapture();
-            fireEvent.press(screen.getByTestId('okay-button'));
+            await act(async () => {
+                fireEvent.press(screen.getByTestId('okay-button'));
+            });
 
             await waitFor(() => {
-                expect(screen.getByTestId('camera-view')).toBeTruthy();
+                expect(mockNavigate).toHaveBeenCalledWith('CreatePost', {
+                    photoUri: FAKE_PHOTO.uri,
+                    filterId: 'normal',
+                });
             });
+        });
+
+        it('navigates to CreatePost with filtered URI when a filter is selected', async () => {
+            mockApplyFilter.mockResolvedValue(FAKE_FILTERED_URI);
+            const screen = await renderAndCapture();
+
+            // Select the london filter
+            fireEvent.press(screen.getByTestId('filter-london'));
+
+            await act(async () => {
+                fireEvent.press(screen.getByTestId('okay-button'));
+            });
+
+            await waitFor(() => {
+                expect(mockApplyFilter).toHaveBeenCalledWith(
+                    expect.anything(),
+                    'london',
+                );
+                expect(mockNavigate).toHaveBeenCalledWith('CreatePost', {
+                    photoUri: FAKE_FILTERED_URI,
+                    filterId: 'london',
+                });
+            });
+        });
+
+        it('falls back to original URI when filter application fails', async () => {
+            mockApplyFilter.mockRejectedValue(new Error('Capture failed'));
+            const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+            const screen = await renderAndCapture();
+
+            // Select a non-normal filter
+            fireEvent.press(screen.getByTestId('filter-salamanca'));
+
+            await act(async () => {
+                fireEvent.press(screen.getByTestId('okay-button'));
+            });
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith('CreatePost', {
+                    photoUri: FAKE_PHOTO.uri,
+                    filterId: 'salamanca',
+                });
+            });
+            warnSpy.mockRestore();
         });
     });
 

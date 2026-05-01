@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="deno test" tests="4" failures="0" errors="0" time="0.029">
+    <testsuite name="./index.test.ts" tests="4" disabled="0" errors="0" failures="0">
+        <testcase name="fetchAndEncodeImage - Successfully formats PNG and JPEG URLs" classname="./index.test.ts" time="0.003" line="10" col="6">
+        </testcase>
+        <testcase name="API Handler - Returns 405 Method Not Allowed when receiving a GET request" classname="./index.test.ts" time="0.000" line="25" col="6">
+        </testcase>
+        <testcase name="API Handler - Returns 500 status with safety block error if geminiData.candidates is empty" classname="./index.test.ts" time="0.009" line="35" col="6">
+        </testcase>
+        <testcase name="API Handler - Returns 200 with full database row on absolute success" classname="./index.test.ts" time="0.005" line="71" col="6">
+        </testcase>
+    </testsuite>
+</testsuites>
